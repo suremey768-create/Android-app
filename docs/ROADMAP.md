@@ -9,32 +9,32 @@
 - [x] Record Iran-first launch market decision.
 - [x] Add Jalali engine evaluation ADR.
 - [ ] Owner review and approval of the charter.
-- [ ] Resolve high-impact open questions.
+- [ ] Resolve remaining high-impact open product questions.
 
 **Exit gate:** MVP scope, date-data policy, and cloud build workflow are approved.
 
 ## Phase 1 — Feasibility spikes
-- [ ] Build a minimal Android app in the selected cloud workflow.
-- [ ] Produce a repeatable debug APK or equivalent installable artifact.
-- [ ] Inspect and compare Android ICU, pinned ICU4J, and pure Kotlin MIT candidate implementations.
-- [ ] Verify candidate source, commit history, tests, and exact license obligations.
-- [ ] Build an independent Iran-relevant date-conversion corpus covering Nowruz, month boundaries, leap years, and round trips.
-- [ ] Compare candidate engines over every date in the supported test window.
-- [ ] Build a minimal cloud Android app and produce a repeatable debug APK.
+- [x] Build a minimal Android app in the selected cloud workflow.
+- [x] Produce a repeatable debug APK artifact.
+- [x] Inspect the pure Kotlin MIT-derived candidate and preserve its license notice.
+- [x] Compare the candidate with ICU4J 79.1 for every supported civil day.
+- [x] Compare against the 293-year University of Tehran leap-year/Nowruz table.
+- [x] Define and enforce the supported engine range (1178–3000 AP).
 - [ ] Verify real-device notifications, permission denial, reboot/rescheduling, and time-zone changes.
 - [ ] Review exact-alarm permission and target distribution policy before choosing reminder strategy.
 - [ ] Select minimum Android version based on reach and compatibility evidence.
 
-**Exit gate:** A reproducible cloud build exists; the Jalali engine is selected only after reference tests and license review; reminder limitations are documented.
+**Exit gate:** A reproducible cloud build exists; the Jalali engine is selected within its documented range; remaining reminder/device constraints are documented.
 
 ## Phase 2 — Calendar foundation
-- [ ] Implement the isolated calendar/date module.
-- [ ] Implement Jalali/Gregorian conversion and month navigation.
+- [ ] Integrate the selected Jalali engine behind a stable domain API.
+- [ ] Implement Jalali/Gregorian conversion and month navigation in the app.
+- [ ] Add month-boundary, weekday-grid, and Nowruz UI tests.
 - [ ] Integrate the selected Hijri method, if approved.
-- [ ] Add versioned holiday/occasion data.
+- [ ] Add versioned holiday/occasion data from a traceable source.
 - [ ] Add automated tests and CI checks.
 
-**Exit gate:** Date and calendar data are correct, traceable, and work offline.
+**Exit gate:** Date calculations and calendar data are traceable, bounded, and work offline.
 
 ## Phase 3 — MVP experience
 - [ ] Month view and day details.
