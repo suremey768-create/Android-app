@@ -21,6 +21,9 @@
 | D-014 | Holiday data source | Not decided | Open | Official source verification |
 | D-015 | Repository | Existing Android-app repository used as initial workspace | Provisional | Rename or move repository after owner confirmation |
 | D-016 | Initial market | Iran first; international-ready architecture retained | Confirmed by owner | Revisit after first-release validation or explicit strategy change |
+| D-017 | Android stack | Kotlin + Jetpack Compose, Gradle, AndroidX/Room candidate | Proposed pending cloud build spike | Build or compatibility evidence changes the trade-off |
+| D-018 | Jalali engine | No engine selected; evaluate candidates under ADR-003 | Open | Reference tests, source review, and license review complete |
+| D-019 | Reminder scheduling | Permission-aware; exact alarms only if justified and policy-eligible | Proposed | Distribution channel and reminder requirements confirmed |
 
 ## Change policy
 - Confirmed decisions require explicit owner approval to change.
