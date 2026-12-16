@@ -1,0 +1,146 @@
+# CI workflow for the Ruzhan first-APK feasibility spike.
+#
+# Purpose:
+#   1. Build the Android app from a clean GitHub checkout.
+#   2. Run JVM unit tests and Android lint.
+#   3. Produce a downloadable debug APK and test-result artifact.
+#
+# Scope guard: debug variant only. No signing, release build, or secrets.
+# Read-only: this workflow never commits, pushes, or writes to the repository.
+name: Android Debug Build
+
+on:
+  push:
+    branches:
+      - experiment/first-android-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: JVM tests, lint, and debug APK
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # compileSdk uses release(37) with minorApiLevel = 1.
+      # The current Ubuntu 24.04 runner image lists android-37.1 as
+      # preinstalled; this guard verifies it and installs it if the image
+      # changes. The package ID and directory use the dotted 37.1 form.
+      - name: Verify or install Android SDK platform 37.1
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found at $SDKMANAGER"
+            exit 1
+          fi
+          echo "Platforms present in the runner SDK:"
+          ls -1 "$SDK_ROOT/platforms" || true
+          PLATFORM_DIR="$SDK_ROOT/platforms/android-37.1"
+          if [ -f "$PLATFORM_DIR/android.jar" ]; then
+            echo "platforms;android-37.1 already present."
+          else
+            echo "platforms;android-37.1 missing; installing..."
+            yes | "$SDKMANAGER" "platforms;android-37.1"
+          fi
+          test -s "$PLATFORM_DIR/android.jar"
+          echo "Verified $PLATFORM_DIR/android.jar"
+
+      - name: Set up Gradle 9.9.4
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 9.9.4
+          cache-provider: basic
+
+      - name: Bootstrap Gradle wrapper JAR (if missing) and verify checksum
+        id: wrapper
+        run: |
+          set -euo pipefail
+          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "gradle-wrapper.jar found in checkout; skipping bootstrap."
+            echo "bootstrapped=false" >> "$GITHUB_OUTPUT"
+          else
+            BOOTSTRAP_DIR="$(mktemp -d)"
+            echo 'rootProject.name = "wrapper-bootstrap"' > "$BOOTSTRAP_DIR/settings.gradle.kts"
+            (
+              cd "$BOOTSTRAP_DIR"
+              gradle wrapper --gradle-version 9.9.4 --distribution-type bin
+            )
+            cp "$BOOTSTRAP_DIR/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
+            echo "bootstrapped=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          EXPECTED_WRAPPER_SHA256="621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+          ACTUAL_WRAPPER_SHA256="$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')"
+          echo "gradle-wrapper.jar SHA-256: $ACTUAL_WRAPPER_SHA256"
+          if [ "$ACTUAL_WRAPPER_SHA256" != "$EXPECTED_WRAPPER_SHA256" ]; then
+            echo "::error::Wrapper JAR checksum mismatch: expected $EXPECTED_WRAPPER_SHA256"
+            exit 1
+          fi
+
+      - name: Make gradlew executable
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          test -x ./gradlew
+
+      - name: Verify wrapper and Gradle distribution checksum
+        run: ./gradlew --version
+
+      - name: Run JVM unit tests
+        run: ./gradlew --stacktrace test
+
+      - name: Run Android lint
+        run: ./gradlew --stacktrace lintDebug
+
+      - name: Build debug APK
+        run: ./gradlew --stacktrace assembleDebug
+
+      - name: Record APK metadata
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          APK_SIZE="$(stat -c%s "$APK")"
+          GRADLE_VERSION="$(./gradlew --version | grep '^Gradle ' | awk '{print $2}')"
+          {
+            echo "## First-APK spike: build summary"
+            echo ""
+            echo "- Gradle: $GRADLE_VERSION"
+            echo "- APK: `$APK`"
+            echo "- APK size: $APK_SIZE bytes"
+            echo "- APK SHA-256: `$APK_SHA256`"
+            echo "- Wrapper JAR bootstrapped in runner: ${{ steps.wrapper.outputs.bootstrapped }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ruzhan-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload unit test results
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-results
+          path: app/build/test-results/**/*.xml
+          if-no-files-found: error
+          retention-days: 30

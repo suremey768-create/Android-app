@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Platform theme only: no AndroidX AppCompat/Material Views dependency is
+         needed for this Compose-only spike. -->
+    <style name="Theme.Ruzhan" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
