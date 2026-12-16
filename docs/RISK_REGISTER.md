@@ -15,6 +15,8 @@
 | R-008 | User events are lost during upgrades or app reinstall | Medium | High | Define backup expectations honestly; use database migrations and export/restore planning |
 | R-009 | Personal event data is exposed through analytics, logs, or cloud services | Low–Medium | High | Minimize collection; do not log event contents; no mandatory account or sync in MVP |
 | R-010 | Monetization costs or store/payment constraints make the business model unworkable | Medium | Medium | Defer monetization; investigate distribution and payment rules before implementing paid features |
+| R-011 | Exact reminder delivery requires Android special permissions or is constrained by store policy | Medium | High | Decide whether each reminder needs exact timing; evaluate Android USE_EXACT_ALARM eligibility and store policy before declaring it; provide graceful fallback and test permission-denied states |
+| R-012 | Iran-first holiday data or distribution assumptions are incorrect or become stale | Medium | High | Verify authoritative calendar sources and target-store requirements; version holiday data; do not assume one distribution channel covers all users |
 
 ## Highest-priority pre-mortem
 Assume Ruzhan fails after release. The most plausible causes are:
