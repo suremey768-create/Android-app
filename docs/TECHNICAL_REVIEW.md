@@ -1,22 +1,20 @@
 # Ruzhan — Technical Feasibility Review
 
-**Status:** Android cloud-build spike complete; Jalali engine selected with constraints  
-**Date:** 2026-12-17  
+**Status:** Preliminary research; implementation spikes still required  
+**Date:** 2026-12-16  
 **Market direction:** Iran first
 
 ## 1. Executive conclusion
 
-The browser/cloud development workflow can build the Android project in GitHub Actions and produce an installable debug APK. The initial APK was installed and launched on a physical phone; at that stage it displayed only a placeholder welcome screen. This confirms the basic build/install path, not calendar UX or device behavior.
+An Android-native Kotlin application is technically compatible with the selected browser/cloud workflow. GitHub Actions can run Gradle builds on hosted runners, and Android platform setup can be automated. This removes the need for the owner's PC to run Android Studio for every build. It does not remove the need for real-device testing, especially for notifications, OEM battery behavior, RTL rendering, and install/upgrade flows.
 
-The Jalali engine evaluation has passed its defined automated checks. The pure Kotlin implementation adapted from the MIT-licensed Goudarz Jafari implementation is selected for the supported range 1178–3000 AP under ADR-003. The engine has not yet been integrated into a complete calendar UI.
-
-**Current stack:** Kotlin, Jetpack Compose, Gradle, AndroidX, and GitHub Actions. Room remains a candidate for local event persistence. Minimum Android API level remains undecided.
+**Leading stack candidate:** Kotlin + Jetpack Compose, Gradle, AndroidX architecture components, Room for local event persistence, and GitHub Actions for CI/build artifacts. This remains provisional until a minimal project builds successfully in CI and produces an installable APK.
 
 ## 2. Application architecture
 
 Keep the first implementation modular by responsibility, without prematurely splitting into many Gradle modules:
 
-- `calendar-core`: pure Kotlin civil-date model, Jalali/Gregorian conversion, leap-year rules, month boundaries, weekday calculations, and tests. No UI, database, network, or holiday data in core arithmetic.
+- `calendar-core`: pure Kotlin civil-date model, Jalali/Gregorian conversion, leap-year rules, month boundaries, weekday calculations, and tests. No Android UI, database, network, or timezone APIs in the core arithmetic.
 - `calendar-data`: versioned holiday/occasion dataset and source metadata, separate from date arithmetic.
 - `events`: event model, local persistence, repositories, and migrations.
 - `reminders`: notification permission state, scheduling adapter, reboot/time-change rescheduling, and fallback behavior.
@@ -24,42 +22,42 @@ Keep the first implementation modular by responsibility, without prematurely spl
 
 Use repositories as the boundary between UI/domain logic and storage. Keep a single source of truth for UI state and avoid putting date algorithms inside composables or ViewModels.
 
-## 3. Jalali engine verification
+## 3. Jalali engine research
 
-ADR-003 records the accepted engine and its limits.
+Candidate comparison is recorded in ADR-003. The key finding is that the platform ICU implementation is not necessarily identical across Android OS releases, while a pinned library can improve reproducibility. A pure Kotlin MIT implementation is a plausible candidate, but upstream verification claims must be independently reproduced before adoption.
 
-The CI run for commit `c37a5d540e942089c02782e325c54eb546d10f74` passed all 15 JVM tests:
+Do not confuse the algorithm with the holiday dataset. Even a correct date engine cannot establish which dates are official public holidays or which observances are announced for a given year.
 
-- ICU4J 79.1 matched the candidate for every supported civil day in 1178–3000 AP.
-- The 293-year University of Tehran leap-year and Nowruz reference table passed.
-- The bundled 665,837-day reference dataset passed. This dataset comes from the same upstream project as the implementation, so it is regression coverage rather than an independent oracle.
-- Gregorian conversion, a complete 400-year Gregorian cycle, range rejection, and device-local-date/time-zone behavior passed.
-- Android lint and debug APK assembly passed.
-
-This evidence supports integration within the stated range. It does not validate holiday announcements, Hijri conventions, or dates outside that range.
+### Required test classes
+- Every day around all month boundaries in the supported modern range.
+- Every Nowruz transition and Esfand 29/30 behavior.
+- Leap-year classification against a trusted, documented reference corpus.
+- Jalali → Gregorian → Jalali round trips and Gregorian → Jalali → Gregorian round trips.
+- Weekday alignment and month-grid offsets.
+- Dates around time-zone transitions and device time-zone changes, ensuring civil dates do not shift.
+- Explicit out-of-range behavior.
 
 ## 4. Android reminder constraints
 
 Notifications are not a single permission:
 
-- Android 13+ requires the runtime `POST_NOTIFICATIONS` permission for ordinary notifications. Ask in context when the user enables a reminder or otherwise expresses intent.
-- Exact alarms are a separate capability. Android documents `USE_EXACT_ALARM` for qualifying calendar/alarm-clock use cases, subject to Google Play policy. `SCHEDULE_EXACT_ALARM` is user-granted and may be denied or revoked.
-- Use inexact scheduling when the reminder use case tolerates it. Reserve exact scheduling for genuinely time-critical user-created reminders and only after distribution-policy review.
-- Handle notification denial, exact-alarm denial, reboot, time-zone changes, daylight-saving changes, event edits/deletions, and rescheduling without claiming guaranteed delivery.
+- Android 13+ requires the runtime `POST_NOTIFICATIONS` permission for ordinary notifications. The app should explain the value in context and ask only when the user enables a reminder or otherwise expresses intent.
+- Exact alarms are a separate capability. Android documents `USE_EXACT_ALARM` for qualifying calendar/alarm-clock use cases, subject to Google Play policy. `SCHEDULE_EXACT_ALARM` is user-granted and may be denied or revoked. Do not assume either is automatically available.
+- Use inexact scheduling when the reminder use case tolerates it. Reserve exact scheduling for a genuinely time-critical user-created reminder and only after store-policy review.
+- The app must handle notification denial, exact-alarm denial, reboot, time-zone changes, daylight-saving changes, event edits/deletions, and rescheduling without silently claiming guaranteed delivery.
 
 ## 5. Cloud build workflow
 
-The current GitHub Actions workflow:
+Proposed initial workflow:
+1. Source code and Gradle wrapper live in GitHub.
+2. GitHub Actions checks out the repository, sets up a pinned JDK, configures Gradle, installs Android SDK packages, runs unit tests and lint, and builds a debug APK.
+3. CI uploads APK and test/lint reports as workflow artifacts.
+4. Pull requests and pushes run the same validation workflow.
+5. Release signing credentials are not added until release preparation; secrets must never be committed.
 
-1. Checks out the repository and configures JDK 21 and Gradle 9.9.4.
-2. Verifies/installs the required Android SDK platform.
-3. Runs JVM unit tests and Android lint.
-4. Builds a debug APK.
-5. Uploads the APK and JUnit XML test results as workflow artifacts.
+GitHub Actions and Gradle publish documented setup actions for Java/Gradle. Android SDK setup can also be automated. Actual runner limits, quotas, and artifact retention must be checked in the account before relying on the workflow for frequent builds.
 
-The latest recorded run for the Jalali engine commit completed successfully. CI proves compilation and automated tests, not real-device correctness. A physical Android phone is still required for UX, notification, and compatibility validation.
-
-A minor issue remains in the workflow's APK metadata/summary shell step: Markdown backticks are being interpreted by the shell, causing metadata commands to emit errors even though the APK build and artifact upload succeed. Fix this in a separate workflow maintenance change; do not treat the summary as a reliable source for APK hash until fixed.
+CI proves compilation and automated tests, not real-device correctness. A physical Android phone is still required for final UX and notification validation.
 
 ## 6. Proposed data and time model
 
@@ -71,16 +69,16 @@ A minor issue remains in the workflow's APK metadata/summary shell step: Markdow
 
 ## 7. Decisions still open
 
-1. Minimum Android API level.
-2. Official source and update policy for Iran holidays and occasions.
-3. Whether Hijri display belongs in MVP; if yes, calculation convention and correction policy.
-4. Exact versus inexact reminder behavior and applicable distribution policy.
-5. First distribution channel and its requirements.
-6. Final event backup/export expectations.
+1. Final Jalali engine and supported date range.
+2. Minimum Android API level.
+3. Exact versus inexact reminder behavior and applicable store policy.
+4. Official source and update policy for Iran holidays and occasions.
+5. Distribution channel for the first release and its policy/build requirements.
+6. Whether Hijri display belongs in MVP; if yes, calculation convention and correction policy.
 
-## 8. Next technical milestone
+## 8. Next technical spike
 
-Integrate the selected Jalali engine into the app through a small domain-facing API, then implement the first real month view. Keep holiday data out of the engine. Add UI tests for month boundaries, weekday alignment, RTL, Persian digits, and Nowruz; validate on the physical phone before expanding scope.
+Build the smallest possible Kotlin/Compose Android app in GitHub Actions. It should show one static screen, run one JVM unit test, pass lint, and upload a debug APK. In parallel, create a standalone calendar-core test harness comparing candidate Jalali engines to an independent reference corpus. Do not build the full calendar UI until both feasibility tracks pass.
 
 ## 9. Sources reviewed
 
