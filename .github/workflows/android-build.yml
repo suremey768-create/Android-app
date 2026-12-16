@@ -1,12 +1,13 @@
-# CI workflow for the Ruzhan first-APK feasibility spike.
+# CI workflow for the Ruzhan Android debug distribution.
 #
 # Purpose:
 #   1. Build the Android app from a clean GitHub checkout.
 #   2. Run JVM unit tests and Android lint.
-#   3. Produce a downloadable debug APK and test-result artifact.
+#   3. Produce a stable-key-signed debug APK and test-result artifact.
 #
-# Scope guard: debug variant only. No signing, release build, or secrets.
-# Read-only: this workflow never commits, pushes, or writes to the repository.
+# Scope guard: debug variant only. No Play Store release or release signing.
+# The stable signing key is supplied only through GitHub Actions Secrets.
+# Read-only with respect to the repository: this workflow never commits or pushes.
 name: Android Debug Build
 
 on:
@@ -25,12 +26,11 @@ permissions:
 
 concurrency:
   group: android-build-${{ github.ref }}
-  # New commits supersede stale validation runs on this experiment branch.
   cancel-in-progress: true
 
 jobs:
   build:
-    name: JVM tests, lint, and debug APK
+    name: JVM tests, lint, and stable-signed debug APK
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -42,10 +42,33 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # compileSdk uses release(37) with minorApiLevel = 1.
-      # The current Ubuntu 24.04 runner image lists android-37.1 as
-      # preinstalled; this guard verifies it and installs it if the image
-      # changes. The package ID and directory use the dotted 37.1 form.
+      - name: Verify signing secrets are configured
+        env:
+          RUZHAN_KEYSTORE_BASE64: ${{ secrets.RUZHAN_KEYSTORE_BASE64 }}
+          RUZHAN_KEYSTORE_PASSWORD: ${{ secrets.RUZHAN_KEYSTORE_PASSWORD }}
+          RUZHAN_KEY_ALIAS: ${{ secrets.RUZHAN_KEY_ALIAS }}
+          RUZHAN_KEY_PASSWORD: ${{ secrets.RUZHAN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in RUZHAN_KEYSTORE_BASE64 RUZHAN_KEYSTORE_PASSWORD RUZHAN_KEY_ALIAS RUZHAN_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required repository secret $name is missing or empty."
+              exit 1
+            fi
+          done
+          echo "All four stable-signing secrets are present (values are not displayed)."
+
+      - name: Prepare stable signing keystore
+        env:
+          RUZHAN_KEYSTORE_BASE64: ${{ secrets.RUZHAN_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="${{ runner.temp }}/ruzhan-upload-key.jks"
+          printf '%s' "$RUZHAN_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "Stable signing keystore prepared in runner temporary storage."
+
       - name: Verify or install Android SDK platform 37.1
         run: |
           set -euo pipefail
@@ -55,8 +78,6 @@ jobs:
             echo "::error::sdkmanager not found at $SDKMANAGER"
             exit 1
           fi
-          echo "Platforms present in the runner SDK:"
-          ls -1 "$SDK_ROOT/platforms" || true
           PLATFORM_DIR="$SDK_ROOT/platforms/android-37.1"
           if [ -f "$PLATFORM_DIR/android.jar" ]; then
             echo "platforms;android-37.1 already present."
@@ -90,20 +111,15 @@ jobs:
             cp "$BOOTSTRAP_DIR/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
             echo "bootstrapped=true" >> "$GITHUB_OUTPUT"
           fi
-
           EXPECTED_WRAPPER_SHA256="621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
           ACTUAL_WRAPPER_SHA256="$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')"
-          echo "gradle-wrapper.jar SHA-256: $ACTUAL_WRAPPER_SHA256"
           if [ "$ACTUAL_WRAPPER_SHA256" != "$EXPECTED_WRAPPER_SHA256" ]; then
-            echo "::error::Wrapper JAR checksum mismatch: expected $EXPECTED_WRAPPER_SHA256"
+            echo "::error::Wrapper JAR checksum mismatch."
             exit 1
           fi
 
       - name: Make gradlew executable
-        run: |
-          set -euo pipefail
-          chmod +x ./gradlew
-          test -x ./gradlew
+        run: chmod +x ./gradlew
 
       - name: Verify wrapper and Gradle distribution checksum
         run: ./gradlew --version
@@ -114,31 +130,55 @@ jobs:
       - name: Run Android lint
         run: ./gradlew --stacktrace lintDebug
 
-      - name: Build debug APK
+      - name: Build stable-signed debug APK
+        env:
+          RUZHAN_KEYSTORE_PATH: ${{ runner.temp }}/ruzhan-upload-key.jks
+          RUZHAN_KEYSTORE_PASSWORD: ${{ secrets.RUZHAN_KEYSTORE_PASSWORD }}
+          RUZHAN_KEY_ALIAS: ${{ secrets.RUZHAN_KEY_ALIAS }}
+          RUZHAN_KEY_PASSWORD: ${{ secrets.RUZHAN_KEY_PASSWORD }}
         run: ./gradlew --stacktrace assembleDebug
+
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SIGNER_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\n' "$SIGNER_OUTPUT"
+          ACTUAL_FINGERPRINT="$(printf '%s\n' "$SIGNER_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print tolower($2); exit}' | tr -d ':')"
+          EXPECTED_FINGERPRINT="108eb31ad428207c0d0f94c6090ee9a9dd246523a59c176a10a84b41dee2dd84"
+          if [ "$ACTUAL_FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::APK signer fingerprint does not match the approved Ruzhan upload certificate."
+            exit 1
+          fi
+          echo "APK signature verified against the approved Ruzhan certificate."
 
       - name: Record APK metadata
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           APK_SIZE="$(stat -c%s "$APK")"
           GRADLE_VERSION="$(./gradlew --version | grep '^Gradle ' | awk '{print $2}')"
           {
-            echo "## First-APK spike: build summary"
+            echo "## Ruzhan stable-signed debug build"
             echo ""
             echo "- Gradle: $GRADLE_VERSION"
-            echo "- APK: $APK"
+            echo "- Application ID: com.ruzhan.app"
+            echo "- Version: 0.1.1 (versionCode 2)"
             echo "- APK size: $APK_SIZE bytes"
             echo "- APK SHA-256: $APK_SHA256"
+            echo "- Signing certificate SHA-256: 108EB31AD428207C0D0F94C6090EE9A9DD246523A59C176A10A84B41DEE2DD84"
             echo "- Wrapper JAR bootstrapped in runner: ${{ steps.wrapper.outputs.bootstrapped }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload debug APK artifact
+      - name: Upload stable-signed debug APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ruzhan-debug-apk
+          name: ruzhan-debug-apk-stable-signed
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

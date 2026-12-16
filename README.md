@@ -13,11 +13,12 @@ Ruzhan is an Android calendar project focused first on a dependable Persian (Jal
 
 ## Current technical status
 - Kotlin/Compose Android project builds in GitHub Actions.
-- A debug APK has been produced and installed/launched on a physical phone; the current app experience is still a minimal placeholder, not a functional calendar.
+- CI is configured to create a stable-key-signed debug APK for repeat installation testing; this is not a Play Store release.
+- The APK identity remains `com.ruzhan.app`; the current build is version 0.1.1 (versionCode 2).
 - The Jalali core is selected for 1178–3000 AP under [ADR-003](docs/adr/ADR-003-jalali-calendar-engine.md).
-- The latest recorded CI run passed 15 JVM tests, Android lint, and debug APK assembly.
 - ICU4J 79.1 is test-only; it is not a production calendar dependency.
 - Holiday data, Hijri convention, minimum Android API, and reminder policy remain open.
+- Stable signing has been configured; physical-device update installation and data preservation still require verification.
 
 ## Project documents
 - [Product Charter](docs/PRODUCT_CHARTER.md)

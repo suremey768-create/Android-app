@@ -3,6 +3,26 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Local builds may continue using Android's default debug key. CI must provide
+// all four stable-signing values; partial configuration is rejected.
+val stableKeystorePath = providers.environmentVariable("RUZHAN_KEYSTORE_PATH").orNull
+val stableKeystorePassword = providers.environmentVariable("RUZHAN_KEYSTORE_PASSWORD").orNull
+val stableKeyAlias = providers.environmentVariable("RUZHAN_KEY_ALIAS").orNull
+val stableKeyPassword = providers.environmentVariable("RUZHAN_KEY_PASSWORD").orNull
+
+val stableSigningValues = listOf(
+    stableKeystorePath,
+    stableKeystorePassword,
+    stableKeyAlias,
+    stableKeyPassword
+)
+val hasAnyStableSigningValue = stableSigningValues.any { !it.isNullOrBlank() }
+val hasCompleteStableSigningValues = stableSigningValues.all { !it.isNullOrBlank() }
+
+if (hasAnyStableSigningValue && !hasCompleteStableSigningValues) {
+    throw GradleException("Stable Ruzhan signing is partially configured; provide all four RUZHAN signing environment variables.")
+}
+
 android {
     namespace = "com.ruzhan.app"
     // Compose 1.13.x (BOM 2026.12.00) AAR metadata requires compiling against
@@ -14,6 +34,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasCompleteStableSigningValues) {
+            create("stableDistribution") {
+                storeFile = file(stableKeystorePath!!)
+                storePassword = stableKeystorePassword
+                keyAlias = stableKeyAlias
+                keyPassword = stableKeyPassword
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.ruzhan.app"
         // PROVISIONAL BUILD ASSUMPTION - not an owner-approved product decision (D-012 open).
@@ -21,8 +52,18 @@ android {
         // (API 24+) available for the future Jalali engine evaluation (ADR-003).
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
+    }
+
+    buildTypes {
+        getByName("debug") {
+            // Stable key is used for distributable CI debug APKs. Developer
+            // machines without secrets retain the normal local debug signing key.
+            if (hasCompleteStableSigningValues) {
+                signingConfig = signingConfigs.getByName("stableDistribution")
+            }
+        }
     }
 
     compileOptions {
