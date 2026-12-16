@@ -1,0 +1,6 @@
+# Normalize line endings; the Gradle wrapper scripts must keep their
+# platform-specific endings for the wrapper to work after checkout.
+* text=auto
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
