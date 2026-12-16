@@ -82,6 +82,22 @@ class JalaliCalendarCandidateTest {
     }
 
     @Test
+    fun jalaliAndGregorianCores_shareTheSameJdnEpoch() {
+        assertEquals(
+            GregorianDate(2025, 3, 21),
+            GregorianCalendarCore.fromJdn(JalaliCalendarCandidate.toJdn(1404, 1, 1)),
+        )
+        assertEquals(
+            GregorianDate(1979, 2, 11),
+            GregorianCalendarCore.fromJdn(JalaliCalendarCandidate.toJdn(1357, 11, 22)),
+        )
+        assertEquals(
+            JalaliDate(1404, 1, 1),
+            JalaliCalendarCandidate.fromJdn(GregorianCalendarCore.toJdn(2025, 3, 21)),
+        )
+    }
+
+    @Test
     fun invalidDatesAndOutOfRangeInputs_areRejected() {
         assertTrue(JalaliCalendarCandidate.isValidDate(1403, 12, 30))
         assertFalse(JalaliCalendarCandidate.isValidDate(1404, 12, 30))
