@@ -52,8 +52,9 @@ android {
         // (API 24+) available for the future Jalali engine evaluation (ADR-003).
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        // INSTALL-01 update-over-existing test candidate.
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     buildTypes {

@@ -3,8 +3,8 @@
 ## Stable APK identity
 
 - Application ID: `com.ruzhan.app`
-- Current version: `0.1.1`
-- Current version code: `2`
+- Installed stable baseline: `0.1.1` (version code `2`)
+- Update-test candidate: `0.1.2` (version code `3`)
 - Distribution artifact: GitHub Actions debug APK, signed with the dedicated stable Ruzhan key.
 - Approved signing certificate SHA-256: `108EB31AD428207C0D0F94C6090EE9A9DD246523A59C176A10A84B41DEE2DD84`
 
@@ -20,14 +20,23 @@ Do not uninstall pre-emptively. First attempt to install the stable APK over the
 
 ## Acceptance criteria
 
-INSTALL-01 is not accepted merely because CI produced an APK. It requires all of the following:
+INSTALL-01 requires all of the following:
 
 1. CI tests, lint, APK assembly, and certificate fingerprint verification pass. **Accepted** — workflow run [49931631538](https://github.com/suremey768-create/Android-app/actions/runs/49931631538) completed successfully.
-2. The APK installs on the target Android device. **Accepted** — user confirmed successful installation of version 0.1.1 (version code 2), after removing the previous differently-signed installation.
-3. The next APK, signed with the same certificate and a higher version code, installs over it without uninstalling. **Pending device verification.**
+2. The stable APK installs on the target Android device. **Accepted** — user confirmed successful installation of version 0.1.1 (version code 2), after removing the previous differently-signed installation.
+3. Version 0.1.2 (version code 3), signed with the same certificate, installs over 0.1.1 without uninstalling. **Pending device verification.**
 4. The application launches and previously stored app data remains available after the in-place update. **Pending device verification.**
 
-INSTALL-01 is therefore **partially verified**, not fully accepted. The first stable-key installation is confirmed; the update and data-preservation test remains.
+INSTALL-01 is **partially verified** until criteria 3 and 4 pass.
+
+## Update-test procedure
+
+1. On version 0.1.1, choose a distinctive appearance preference (LIGHT or DARK) in Settings and confirm it is active.
+2. Leave the app installed. Do not clear storage or uninstall it.
+3. Download the `ruzhan-debug-apk-stable-signed` artifact from the successful CI run for the version 0.1.2 / code 3 commit.
+4. Open the APK and install it as an update. Android should offer an update, not a signature-conflict error.
+5. Launch Ruzhan and verify the chosen appearance preference is still present.
+6. Report whether installation succeeded and whether the preference survived. Do not proceed to UPDATE-01 until both are confirmed.
 
 ## Build and verification policy
 
