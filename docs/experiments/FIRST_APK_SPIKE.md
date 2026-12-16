@@ -1,6 +1,6 @@
 # Experiment: First Android APK via GitHub Actions CI
 
-- **Status:** In verification — CI evidence recorded in section 9
+- **Status:** Verified — CI build and one physical-device install/launch confirmed
 - **Branch:** `experiment/first-android-apk`
 - **Date:** 2026-12-17
 - **Roadmap item:** Phase 1 — "Build a minimal cloud Android app and produce a repeatable debug APK"
@@ -14,18 +14,19 @@ This is a build-pipeline spike, not product development. Nothing on this branch 
 
 ## 2. What this spike proves — and what it does not
 
-**Proves (when CI is green):**
+**Proves (with the recorded evidence):**
 
 1. The repository builds end to end in GitHub Actions: toolchain resolution, Kotlin compilation, Compose UI, resources, and packaging.
 2. JVM unit tests run and pass in CI without a device or emulator.
 3. Android lint runs in CI.
 4. A debug APK is produced and uploaded as a downloadable workflow artifact.
-5. The process is reproducible from a clean checkout: no local state, no secrets, all versions pinned.
+5. The APK installs and launches on at least one physical Android device; the Persian welcome screen is visible.
+6. The process is reproducible from a clean checkout: no local state, no secrets, all versions pinned.
 
 **Does not prove:**
 
-- That the APK installs and runs on a real device. Device smoke-testing is a separate roadmap item; the artifact must still be side-loaded and checked.
-- Any calendar correctness — no calendar code exists on this branch, by design.
+- Calendar correctness — no calendar code exists on this branch, by design.
+- Compatibility across Android versions/devices; only one device has been smoke-tested.
 - That release signing or distribution works — out of scope, and signing credentials do not belong in this repository.
 - Any minimum-Android-version decision (D-012 stays open; see section 6).
 
@@ -78,34 +79,37 @@ They execute through the standard Gradle `test` task in CI — no device, no emu
 ## 7. CI workflow design (`.github/workflows/android-build.yml`)
 
 - **Triggers:** push to `experiment/first-android-apk`, plus manual `workflow_dispatch`. If this branch is merged, the trigger must be updated before CI is relied upon for the target branch.
-- **Runner:** `ubuntu-latest` with its preinstalled Android SDK; JDK 21 (Temurin) via `actions/setup-java@v5` (AGP 9.5 requires JDK >= 17; 21 is the current LTS).
+- **Runner:** `ubuntu-24.04`; JDK 21 (Temurin) via `actions/setup-java@v6` (AGP 9.5 requires JDK >= 17; 21 is the current LTS).
 - **Gradle provisioning:** `gradle/actions/setup-gradle@v6` installs exactly Gradle 9.9.4 (`gradle-version` input), using the open-source `basic` cache backend.
-- **Steps:** checkout → JDK → Gradle → wrapper bootstrap + checksum verification → `./gradlew --version` → `test` → `lintDebug` → `assembleDebug` → metadata → artifacts.
+- **Steps:** checkout → JDK → Android SDK 37.1 verification/install → Gradle → wrapper bootstrap + checksum verification → make `gradlew` executable → `./gradlew --version` → `test` → `lintDebug` → `assembleDebug` → metadata → artifacts.
 - **Artifacts:** `ruzhan-debug-apk` (the debug APK; `if-no-files-found: error`, so a missing APK fails the run) and `unit-test-results` (JUnit XML).
 - **Concurrency:** runs on the same branch are serialized (no auto-cancel), so every completed run's evidence is preserved.
 
 ## 8. Gradle wrapper policy (why the JAR is bootstrapped by CI)
 
-The wrapper scripts and `gradle-wrapper.properties` (with the pinned `distributionSha256Sum`) are committed to the repository. The binary `gradle-wrapper.jar` is **not** pushed from the authoring environment; instead, CI generates it once from the official Gradle 9.9.4 distribution, verifies it, uses it for the build, and commits it back to the branch so that every future checkout is self-contained. Chain of trust:
+The wrapper scripts and `gradle-wrapper.properties` (with the pinned `distributionSha256Sum`) are committed to the repository. The binary `gradle-wrapper.jar` is **not** committed. CI generates it in the runner from the official Gradle 9.9.4 distribution, verifies it, and uses it for the build. It is not pushed back to the branch. Chain of trust:
 
 1. `setup-gradle` downloads Gradle 9.9.4 from services.gradle.org over HTTPS.
 2. The bootstrap step generates the wrapper JAR from that distribution in an isolated directory and copies only the JAR into the project.
 3. The JAR's SHA-256 is checked against the officially published wrapper-JAR checksum for 9.9.4 (hardcoded in the workflow, from gradle.org/release-checksums) — on **every** run, not just the bootstrap run.
 4. When `./gradlew` first downloads the distribution, the wrapper verifies the `distributionSha256Sum` pinned in `gradle-wrapper.properties`.
 
-`permissions: contents: write` is granted to this workflow solely for the one-time wrapper-JAR commit. Pushes made with `GITHUB_TOKEN` do not trigger further workflow runs, so this cannot loop.
+The workflow uses `permissions: contents: read`; it does not commit, push, or modify the repository.
 
 ## 9. CI verification evidence
 
-**Status: pending first run.** This section is updated from the run history (Actions tab) as runs complete.
+**Status: CI verified.**
 
 | Run | Commit | Result | Evidence |
 |---|---|---|---|
-| 1 | — (pending) | — | — |
+| 1 | `2d794451` | Failed | `gradlew` was not executable (`Permission denied`). |
+| 2 | `bd2e24ba` | Failed | Same executable-bit failure. |
+| 3 | `32953e32` | Failed | Wrapper shell script had an unterminated quote. |
+| 4 | `b9c7139e` | Success | Tests, lint, debug APK build, and both artifact uploads passed. [Actions run](https://github.com/suremey768-create/Android-app/actions/runs/49894655491). APK artifact ID: `17045590677`; SHA-256: `600d659587a41b8c651b3b820e23d033334d8f8aa30b4355df096340f43b99ce`.
 
 ## 10. Handoff / next steps
 
-1. Owner reviews this document and the draft pull request, decides whether the spike satisfies the Phase 1 "minimal cloud Android app + repeatable debug APK" item, and updates the roadmap as part of that review.
-2. Side-load the `ruzhan-debug-apk` artifact on a real device and smoke-test launch and RTL rendering (device evidence is still required by the charter before any release claim).
-3. Proceed to the ADR-003 engine-comparison spike (independent reference corpus, source/license review) — no calendar code before that gate.
+1. Owner reviews this document and the draft pull request and decides whether the Phase 1 cloud-build spike is accepted.
+2. Physical-device smoke test completed: APK installed and launched; Persian welcome screen displayed. This is a single-device check, not broad compatibility evidence.
+3. ADR-003 engine-comparison spike is now underway on `experiment/jalali-engine-evaluation`; no production engine has been selected.
 4. Decide D-012 (minimum Android version) from reach and compatibility evidence, not from this spike's build default.
