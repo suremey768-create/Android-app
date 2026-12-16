@@ -6,6 +6,8 @@
 - [x] Create project workspace.
 - [x] Draft product charter, decision register, risk register, and roadmap.
 - [x] Record initial architecture directions.
+- [x] Record Iran-first launch market decision.
+- [x] Add Jalali engine evaluation ADR.
 - [ ] Owner review and approval of the charter.
 - [ ] Resolve high-impact open questions.
 
@@ -14,12 +16,16 @@
 ## Phase 1 — Feasibility spikes
 - [ ] Build a minimal Android app in the selected cloud workflow.
 - [ ] Produce a repeatable debug APK or equivalent installable artifact.
-- [ ] Evaluate Jalali date libraries/implementations and licenses.
-- [ ] Build a date-conversion test corpus covering leap years and boundaries.
-- [ ] Verify a real-device notification proof of concept.
-- [ ] Select minimum Android version based on evidence.
+- [ ] Inspect and compare Android ICU, pinned ICU4J, and pure Kotlin MIT candidate implementations.
+- [ ] Verify candidate source, commit history, tests, and exact license obligations.
+- [ ] Build an independent Iran-relevant date-conversion corpus covering Nowruz, month boundaries, leap years, and round trips.
+- [ ] Compare candidate engines over every date in the supported test window.
+- [ ] Build a minimal cloud Android app and produce a repeatable debug APK.
+- [ ] Verify real-device notifications, permission denial, reboot/rescheduling, and time-zone changes.
+- [ ] Review exact-alarm permission and target distribution policy before choosing reminder strategy.
+- [ ] Select minimum Android version based on reach and compatibility evidence.
 
-**Exit gate:** A reproducible build exists and the date engine passes its reference tests.
+**Exit gate:** A reproducible cloud build exists; the Jalali engine is selected only after reference tests and license review; reminder limitations are documented.
 
 ## Phase 2 — Calendar foundation
 - [ ] Implement the isolated calendar/date module.
