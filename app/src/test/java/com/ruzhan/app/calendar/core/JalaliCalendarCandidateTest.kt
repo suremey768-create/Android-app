@@ -94,8 +94,35 @@ class JalaliCalendarCandidateTest {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             JalaliCalendarCandidate.toJdn(1404, 12, 30)
         }
+        assertTrue(JalaliCalendarCandidate.isValidDate(1404, 6, 31))
+        assertEquals(187, JalaliCalendarCandidate.dayOfYear(1404, 7, 1))
+        assertEquals(1, JalaliCalendarCandidate.dayOfWeek(-1000, 1, 1))
+
+        assertEquals(JalaliCalendarCandidate.MIN_JDN,
+            JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MIN_YEAR, 1, 1))
+        assertEquals(JalaliCalendarCandidate.MAX_JDN,
+            JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MAX_YEAR, 12, 29))
+        assertEquals(JalaliDate(-100_000, 1, 1),
+            JalaliCalendarCandidate.fromJdn(JalaliCalendarCandidate.MIN_JDN))
+        assertEquals(JalaliDate(100_000, 12, 29),
+            JalaliCalendarCandidate.fromJdn(JalaliCalendarCandidate.MAX_JDN))
+
+        for (badJdn in listOf(
+            JalaliCalendarCandidate.MIN_JDN - 1,
+            JalaliCalendarCandidate.MAX_JDN + 1,
+            Long.MAX_VALUE,
+            Long.MIN_VALUE,
+            1L shl 53
+        )) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                JalaliCalendarCandidate.fromJdn(badJdn)
+            }
+        }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            JalaliCalendarCandidate.fromJdn(Long.MAX_VALUE)
+            JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MIN_YEAR - 1, 1, 1)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            JalaliCalendarCandidate.isLeapYear(Int.MAX_VALUE)
         }
     }
 }
