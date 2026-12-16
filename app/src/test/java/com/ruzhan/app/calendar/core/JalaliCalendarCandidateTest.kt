@@ -111,15 +111,15 @@ class JalaliCalendarCandidateTest {
         }
         assertTrue(JalaliCalendarCandidate.isValidDate(1404, 6, 31))
         assertEquals(187, JalaliCalendarCandidate.dayOfYear(1404, 7, 1))
-        assertEquals(1, JalaliCalendarCandidate.dayOfWeek(-1000, 1, 1))
+        assertEquals(1, JalaliCalendarCandidate.dayOfWeek(1404, 1, 3))
 
         assertEquals(JalaliCalendarCandidate.MIN_JDN,
             JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MIN_YEAR, 1, 1))
         assertEquals(JalaliCalendarCandidate.MAX_JDN,
-            JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MAX_YEAR, 12, 29))
-        assertEquals(JalaliDate(-100_000, 1, 1),
+            JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MAX_YEAR, 12, 30))
+        assertEquals(JalaliDate(1178, 1, 1),
             JalaliCalendarCandidate.fromJdn(JalaliCalendarCandidate.MIN_JDN))
-        assertEquals(JalaliDate(100_000, 12, 29),
+        assertEquals(JalaliDate(3000, 12, 30),
             JalaliCalendarCandidate.fromJdn(JalaliCalendarCandidate.MAX_JDN))
 
         for (badJdn in listOf(
