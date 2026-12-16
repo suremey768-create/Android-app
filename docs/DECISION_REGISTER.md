@@ -19,7 +19,8 @@
 | D-012 | Minimum Android version | Not decided | Open | Compatibility research |
 | D-013 | Hijri calculation/source | Not decided | Open | Source and policy review |
 | D-014 | Holiday data source | Not decided | Open | Official source verification |
-| D-015 | Repository | Existing empty Android-app repository used as initial workspace | Provisional | Rename or move repository after owner confirmation |
+| D-015 | Repository | Existing Android-app repository used as initial workspace | Provisional | Rename or move repository after owner confirmation |
+| D-016 | Initial market | Iran first; international-ready architecture retained | Confirmed by owner | Revisit after first-release validation or explicit strategy change |
 
 ## Change policy
 - Confirmed decisions require explicit owner approval to change.
