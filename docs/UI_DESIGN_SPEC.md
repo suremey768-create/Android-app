@@ -1,0 +1,172 @@
+# Ruzhan UI Design Specification
+
+**Status:** Owner-approved design direction; implementation staged.
+**Version:** 1.0
+**Date:** 2026-12-17
+
+## 1. Approved direction
+
+- Visual character: luxurious, calm, refined, and restrained.
+- Themes: light and dark, with system appearance as the initial default.
+- Calendar density: balanced; prioritize legibility over fitting extra information.
+- Language and layout: Persian-first, right-to-left, Persian numerals in the Jalali calendar.
+- Platform: native Android UI using the existing Kotlin + Jetpack Compose + Material 3 stack.
+
+"Luxurious" means careful typography, spacing, material contrast, and restrained warm accents. It does not mean heavy gradients, ornamental borders, excessive shadows, or decorative clutter.
+
+## 2. Product principles
+
+1. Calendar correctness takes priority over visual effects.
+2. The app's primary calendar remains Jalali regardless of the device's calendar preference.
+3. The current civil date is obtained from the device's local time zone; the calendar grid uses the selected Jalali engine and its documented supported range.
+4. UI must not invent holidays, events, Hijri dates, or other unverified data.
+5. The first calendar screen must remain useful without an account or network.
+6. Do not add placeholder destinations or dead controls for features that are not implemented.
+
+## 3. Design tokens
+
+The following are initial design tokens, not a claim of measured accessibility compliance. Verify contrast in implementation and adjust if necessary.
+
+### Light theme
+
+| Token | Value | Use |
+|---|---|---|
+| Background | #F7F4EE | Main warm ivory canvas |
+| Surface | #FFFEFA | Calendar and content surfaces |
+| Surface variant | #EEE8DE | Quiet secondary surfaces |
+| Primary | #76533D | Main actions and selected date |
+| On primary | #FFFFFF | Text/icons on primary |
+| Secondary | #687565 | Muted sage accent |
+| On background | #29251F | Primary text |
+| On surface variant | #71695F | Secondary text |
+| Outline | #DED5C9 | Subtle dividers and borders |
+
+### Dark theme
+
+| Token | Value | Use |
+|---|---|---|
+| Background | #171614 | Main deep charcoal canvas |
+| Surface | #211F1C | Calendar and content surfaces |
+| Surface variant | #302C27 | Quiet secondary surfaces |
+| Primary | #D6B28A | Warm accent and selected date |
+| On primary | #241B14 | Text/icons on primary |
+| Secondary | #A9B49F | Muted sage accent |
+| On background | #F2EDE5 | Primary text |
+| On surface variant | #C2B9AE | Secondary text |
+| Outline | #494138 | Subtle dividers and borders |
+
+Avoid using primary color for large areas. Reserve it for hierarchy, selection, and meaningful actions. Do not rely on color alone to communicate selected/today states.
+
+## 4. Typography
+
+- Use the Android system Persian-capable sans-serif fallback initially; do not add a font download or bundled font until glyph coverage, license, APK size, and device rendering are verified.
+- Month title: 20–24sp, medium/semibold.
+- Today's date / selected date: 14–16sp.
+- Weekday labels: 12–13sp, medium.
+- Day numbers: 16–18sp, medium for selected/today.
+- Supporting labels: 12–14sp.
+- Use Persian digits for Jalali day numbers and Jalali year. Avoid forcing Persian digits into identifiers or technical values.
+
+## 5. Main calendar screen
+
+Reading order in RTL:
+
+1. Compact app identity/header ("روژان") with a quiet, consistent visual anchor.
+2. Month navigation row: previous month, centered Persian month/year, next month.
+3. Today's full Jalali date, clearly secondary to the month title.
+4. Seven weekday labels in Jalali order: Saturday through Friday.
+5. A stable six-row, seven-column month grid (42 cells), aligned with the engine's 0=Saturday … 6=Friday convention.
+6. A restrained bottom support area only when it contains a real action or useful information; do not add decorative filler.
+
+The grid should use balanced spacing and touch targets. Each day cell should be large enough for reliable touch interaction on common phone widths. The layout must avoid horizontal scrolling and must not create page-level scrolling during ordinary month navigation on supported phone sizes.
+
+### Date states
+
+- Normal day: neutral text on the calendar surface.
+- Today: visually distinct using a subtle filled treatment or ring plus a non-color cue.
+- Selected day: distinct from today, using an outline or secondary emphasis.
+- Today and selected on the same date: combine treatments without reducing text contrast.
+- Empty grid cell: no touch target and no visible content.
+- Dates outside the engine's verified range: never fabricate or silently extrapolate.
+
+Weekends must not be styled as official holidays. Holiday styling is prohibited until an approved, traceable data source exists.
+
+## 6. Interaction behavior
+
+- Previous/next month controls move exactly one Jalali month and disable at verified engine boundaries.
+- Tapping a valid day selects it; selection is not the same state as today.
+- A clear "امروز" action returns to the month containing today's local civil date and selects today.
+- Changing the month must not change the device date or time zone.
+- Day selection must not imply that events or reminders exist.
+- Controls need accessible labels and meaningful focus/semantics; touch targets should aim for at least 48dp.
+- Preserve RTL visual and accessibility reading order.
+
+## 7. Theme behavior
+
+- Both light and dark palettes are required.
+- Initial default follows Android system appearance.
+- Theme colors must come from explicit Ruzhan color schemes, not dynamic wallpaper colors, to preserve the product identity.
+- A future in-app appearance preference may offer System / Light / Dark. Do not add a non-persistent toggle that appears to be a saved setting.
+- Theme preference persistence belongs in the settings implementation stage, not as an untracked temporary state.
+
+## 8. Screen and feature boundaries
+
+### In current UI scope
+- Main Jalali month view.
+- Previous/next month navigation.
+- Today indicator and return-to-today behavior.
+- Day selection state.
+- Light and dark rendering.
+- Persian RTL and numerals.
+
+### Explicitly deferred
+- Holiday and occasion datasets.
+- Hijri calendar and its convention.
+- Event creation, editing, storage, and reminders.
+- Widgets, accounts, cloud sync, and AI.
+- Release signing and distribution work.
+
+Do not add fake sample events or nonfunctional bottom-navigation items to make the interface look complete.
+
+## 9. Compose implementation boundaries
+
+- Keep calendar arithmetic in the existing calendar core; UI must not duplicate date conversion logic.
+- Put reusable theme definitions under a dedicated UI theme package.
+- Keep calendar screen and small visual components separated from MainActivity.
+- Keep theme selection and screen state explicit and testable.
+- Avoid adding dependencies for icons, fonts, navigation, persistence, or animation unless a concrete requirement justifies them.
+- Prefer Material 3 components already present in the project.
+
+## 10. Staged delivery and acceptance
+
+### UI-00 — Design specification
+- [x] Record approved visual direction, tokens, screen structure, behavior, and scope.
+- [x] Record deferred features and implementation boundaries.
+
+### UI-01 — Theme foundation
+- [ ] Add explicit light and dark Material 3 color schemes.
+- [ ] Apply typography and shared theme wrapper.
+- [ ] Verify system appearance selection and readable contrast.
+
+### UI-02 — Calendar screen composition
+- [ ] Refactor the screen into maintainable composables.
+- [ ] Implement the approved hierarchy, balanced spacing, and date states.
+- [ ] Correct and test the known Farvardin 1404 weekday expectation against the engine's weekday convention and Gregorian reference date.
+
+### UI-03 — Calendar interactions
+- [ ] Add day selection and return-to-today behavior.
+- [ ] Verify month-boundary behavior and disabled navigation.
+- [ ] Add semantics and touch-target checks.
+
+### UI-04 — Appearance preference
+- [ ] Add System / Light / Dark selection in a real settings surface.
+- [ ] Persist the preference locally.
+- [ ] Test process recreation and theme changes.
+
+### Acceptance gate
+- JVM tests pass.
+- Android lint passes.
+- Debug APK assembles.
+- Both themes are inspected on a physical device, including small-screen layout and Persian glyph rendering.
+- No deferred feature is represented as functional.
+- Main remains unchanged; work stays on an experiment branch and any PR remains Draft until separately authorized.

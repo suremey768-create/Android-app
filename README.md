@@ -9,6 +9,7 @@ Ruzhan is an Android calendar project focused first on a dependable Persian (Jal
 - Offline-first core: viewing dates, calendar navigation, saved events, and reminders should not depend on an account or network connection.
 - Accurate, bounded, testable date calculations and clearly sourced calendar/holiday data.
 - A focused first release rather than an overloaded calendar suite.
+- UI direction is recorded in [UI Design Specification](docs/UI_DESIGN_SPEC.md): luxurious and restrained, light/dark themes, balanced calendar density.
 
 ## Current technical status
 - Kotlin/Compose Android project builds in GitHub Actions.
@@ -23,6 +24,7 @@ Ruzhan is an Android calendar project focused first on a dependable Persian (Jal
 - [Decision Register](docs/DECISION_REGISTER.md)
 - [Risk Register](docs/RISK_REGISTER.md)
 - [Roadmap](docs/ROADMAP.md)
+- [UI Design Specification](docs/UI_DESIGN_SPEC.md)
 - [Technical Feasibility Review](docs/TECHNICAL_REVIEW.md)
 - [ADR-001: Android technology direction](docs/adr/ADR-001-android-technology.md)
 - [ADR-002: Offline-first data architecture](docs/adr/ADR-002-offline-first.md)
