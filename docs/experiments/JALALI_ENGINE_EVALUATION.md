@@ -54,4 +54,8 @@ This is a candidate, not a production selection. Upstream test claims are not tr
 
 ## Current result
 
-Candidate source, CC0 reference data, official leap-year table, and JVM tests are committed. CI execution is still pending verification. No production engine is selected.
+Candidate source, CC0 reference data, official leap-year table, and JVM tests are committed.
+
+The first CI attempt (run #5, commit `5e4bd1b`) stopped during Gradle project configuration: dozens of existing build-classpath artifacts could not be resolved from Maven Central / the Gradle Plugin Portal. The failure occurred before Kotlin compilation or test execution, so it is **not evidence of a defect in the Jalali candidate**. A separate APK-branch run encountered the same dependency-resolution failure. A retry/queued run is being monitored; the candidate must not be marked as passing until the current branch head completes the tests successfully.
+
+No production engine is selected.
