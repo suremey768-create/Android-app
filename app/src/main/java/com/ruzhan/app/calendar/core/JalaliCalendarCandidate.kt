@@ -21,13 +21,13 @@ object JalaliCalendarCandidate {
     const val VERIFIED_MIN_YEAR = 1178
     const val VERIFIED_MAX_YEAR = 3000
 
-    /** Accepted input range. Within it every intermediate value fits in 32 bits. */
-    const val MIN_YEAR = -100_000
-    const val MAX_YEAR = 100_000
-    /** 1 Farvardin -100000 (Gregorian -99379-03-29). */
-    const val MIN_JDN = -34_576_287L
-    /** 29 Esfand 100000 (Gregorian 100622-03-13). */
-    const val MAX_JDN = 38_472_562L
+    /** Supported input range: the full range covered by the checked astronomical reference dataset. */
+    const val MIN_YEAR = VERIFIED_MIN_YEAR
+    const val MAX_YEAR = VERIFIED_MAX_YEAR
+    /** 1 Farvardin 1178. */
+    const val MIN_JDN = 2_378_211L
+    /** Last day of Esfand 3000. */
+    const val MAX_JDN = 3_044_046L
 
     private const val EPOCH_JDN = 1948320L
 
