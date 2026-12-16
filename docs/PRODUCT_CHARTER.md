@@ -9,21 +9,30 @@ Build a dependable, easy-to-use Android calendar for Persian-speaking users, wit
 
 Ruzhan should earn daily use through correctness, speed, clarity, and dependable reminders—not through a long feature checklist.
 
-## 2. Target users
-**Primary:** people in Iran who use the Jalali calendar daily; Persian speakers needing Jalali/Gregorian dates; users wanting local events and reminders without an account.
+## 2. Target users and launch market
+**Launch priority: Iran first.** The first release is designed around the daily needs of users in Iran: Jalali-first navigation, Persian RTL presentation, Persian digits, and a traceable Iranian holidays/occasions dataset.
 
-**Secondary:** Persian speakers outside Iran and users comparing Jalali, Gregorian, and Hijri dates.
+**Primary:** people in Iran who use the Jalali calendar daily and want dates, holidays, personal events, and reminders in one dependable offline-first app.
 
-These segments are hypotheses, not validated market research.
+**Secondary:** Persian-speaking users outside Iran. The architecture should remain locale- and time-zone-aware so broader support can be added without redesigning the calendar engine.
 
-## 3. User problems
+The market choice is an owner-approved product direction, not evidence of market size or validated demand. User research is still required.
+
+## 3. Iran-first product implications
+- Iranian holidays and occasions are a first-release requirement, with source, effective year, version, and update date recorded.
+- Persian language, RTL layout, Persian digits, and Iran-relevant defaults are prioritized.
+- The Jalali engine must not assume the device is physically in Iran; civil-date calculations and event instants/time zones must be modeled separately.
+- Gregorian display and international-ready locale/time-zone handling remain part of the foundation.
+- Broader locale, country-specific observances, and alternative calendar conventions are post-launch expansion work.
+
+## 4. User problems
 1. Quickly understand today's date and navigate the Jalali calendar.
 2. See corresponding Gregorian and, where supported, Hijri dates.
 3. Know official holidays and culturally relevant occasions.
 4. Save personal events and receive reliable reminders.
 5. Keep essential calendar functions available offline.
 
-## 4. Product principles
+## 5. Product principles
 - **Correctness before decoration:** date calculations and holiday data must be tested and traceable.
 - **Offline-first:** core functions work without sign-in or network access.
 - **Privacy by default:** personal events remain on-device unless the user explicitly opts into a future backup/sync feature.
@@ -31,7 +40,7 @@ These segments are hypotheses, not validated market research.
 - **Accessible and lightweight:** readable typography, sensible contrast, responsive layouts, and modest resource use.
 - **No AI dependency:** AI may assist development or optional future features, but must not be required for calendar correctness.
 
-## 5. Proposed MVP scope
+## 6. Proposed MVP scope
 ### Must have
 - Jalali month view and clear "today" state.
 - Day details with Jalali and Gregorian date equivalents.
@@ -59,7 +68,7 @@ These segments are hypotheses, not validated market research.
 
 Deferred does not mean rejected; each item needs evidence and a separate scope decision.
 
-## 6. Date and calendar policy
+## 7. Date and calendar policy
 ### Jalali
 The Jalali calendar is the primary calendar. The implementation must use a reviewed, tested algorithm or maintained library. We will not write an unverified date-conversion algorithm from scratch.
 
@@ -72,12 +81,12 @@ Hijri dates can differ according to calculation convention and local moon-sighti
 ### Holidays and occasions
 Holiday data is not the same thing as date arithmetic. It must be maintained as a separate, versioned dataset with source attribution, effective year, and a correction/update process. Official holidays and cultural occasions should be distinguishable.
 
-## 7. Business model hypothesis
+## 8. Business model hypothesis
 Initial hypothesis: free core calendar, with optional premium features only after product usefulness and retention are validated.
 
 No revenue forecast is approved in Phase 0. Ads, subscriptions, and payment providers introduce privacy, policy, and operational costs; they are not MVP requirements.
 
-## 8. Success criteria for MVP
+## 9. Success criteria for MVP
 Release readiness requires:
 - All date-conversion reference tests pass.
 - No known off-by-one errors at month/year boundaries or leap-year transitions.
@@ -88,17 +97,17 @@ Release readiness requires:
 
 Quantitative retention and adoption targets will be set after baseline user testing, not invented in advance.
 
-## 9. Constraints and assumptions
+## 10. Constraints and assumptions
 - Development workflow is browser-based and cloud-assisted.
 - No local Android Studio setup is assumed.
 - Keep infrastructure and recurring costs near zero during development.
 - Android device testing is still necessary; cloud builds alone cannot prove real notification behavior or UX quality.
 - Market, monetization, minimum Android version, and release channel remain to be validated.
 
-## 10. Open questions
+## 11. Open questions
 1. Which Hijri convention/source should be used, and should users be able to change it?
 2. Which official source will supply Iran's annual holidays and occasions?
-3. Is the first release Iran-only, or should the app launch with broader locale/time-zone support?
+3. Which Iran-first distribution channel(s) should be targeted initially, and what are their technical/policy requirements?
 4. Which minimum Android version gives an acceptable balance of reach and implementation cost?
 5. Which cloud coding/build environment will be used, and can it reliably build a signed release artifact?
 6. Should events support multiple calendars/categories in the first release?
