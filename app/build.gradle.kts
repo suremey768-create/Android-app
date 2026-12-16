@@ -43,4 +43,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.junit)
+    // Test-only independent reference engine; excluded from the production APK.
+    testImplementation(libs.icu4j)
 }
