@@ -26,7 +26,10 @@ This is a candidate, not a production selection. Upstream test claims are not tr
 1. Compare all 665,837 dates from 1178 through 3000 AP against the upstream astronomical reference dataset (`years.csv`): year length, leap flag, Nowruz JDN, weekday, and both directions of JDN/date conversion.
 2. Compare all 293 year starts and leap flags from the transcribed official University of Tehran Calendar Center table (1206–1498 AP).
 3. Check modern and historical anchor dates, invalid dates, and bounded-input rejection.
-4. Run JVM tests, Android lint, and a debug APK build in GitHub Actions.
+4. Verify the independent proleptic Gregorian/JDN converter against `java.time.LocalDate` for every day in a complete 400-year Gregorian cycle (146,097 days), plus epoch, modern, boundary, century, and leap-year cases.
+5. Verify that the Jalali and Gregorian cores agree on shared JDN anchors.
+6. Verify timezone-dependent device civil dates against `java.time` for UTC, Tehran, London, Los Angeles, and Auckland at boundary instants.
+7. Run JVM tests, Android lint, and a debug APK build in GitHub Actions.
 
 ### Reference-data provenance and limits
 
@@ -34,11 +37,18 @@ This is a candidate, not a production selection. Upstream test claims are not tr
 - `kabise-1206-1498.txt` is a CC0 transcription of the University of Tehran Calendar Center table, with the source PDF URL recorded in its header.
 - The 1178–3000 astronomical dataset and official table are supplied by the same upstream project. The official 1206–1498 segment provides an external authority check, but this is not equivalent to independently reproducing the astronomical engine. Preserve that distinction in the decision.
 
+## Gregorian conversion and device-local date boundary
+
+- `GregorianCalendarCore` implements proleptic Gregorian date/JDN conversion for years 1..9999 using integer arithmetic. It has no `java.time` dependency and is intended to remain usable on Android API 24+.
+- `DeviceLocalDateProvider` reads the current date from `GregorianCalendar` using the supplied timezone, defaulting to `TimeZone.getDefault()` at call time. It does not cache the device timezone.
+- The timezone adapter is intentionally limited to the device's current modern civil date. Historical Gregorian conversions use the separate proleptic core; Android's `GregorianCalendar` historical cutover must not be mistaken for proleptic Gregorian behavior.
+- The same instant can map to different civil dates in different timezones. Tests explicitly cover UTC, Asia/Tehran, Europe/London, America/Los_Angeles, and Pacific/Auckland.
+
 ## Explicit non-goals
 
 - No production dependency or algorithm decision.
-- No Compose UI changes.
-- No Hijri calendar, holidays, reminders, events, persistence, or timezone adapter.
+- No Compose UI changes or integration of "today" into the calendar screen.
+- No Hijri calendar, holidays, reminders, events, persistence, or UI timezone settings.
 - No minimum Android version decision (D-012 stays open).
 - No change to `main`, no merge, no release signing.
 
@@ -56,6 +66,8 @@ This is a candidate, not a production selection. Upstream test claims are not tr
 
 Candidate source, CC0 reference data, official leap-year table, and JVM tests are committed.
 
-The first CI attempt (run #5, commit `5e4bd1b`) stopped during Gradle project configuration: dozens of existing build-classpath artifacts could not be resolved from Maven Central / the Gradle Plugin Portal. The failure occurred before Kotlin compilation or test execution, so it is **not evidence of a defect in the Jalali candidate**. A separate APK-branch run encountered the same dependency-resolution failure. A retry/queued run is being monitored; the candidate must not be marked as passing until the current branch head completes the tests successfully.
+The first CI attempt (run #5, commit `5e4bd1b`) stopped during Gradle project configuration because dependencies could not be resolved from Maven Central / the Gradle Plugin Portal. That failure occurred before Kotlin compilation or test execution and is not evidence of a calendar-code defect.
+
+Run #6 (commit `58727e2`) completed successfully for the original Jalali candidate and the 665,837-day / 293-row reference checks. Run #9 (commit `ee2c361`) passed JVM tests and Android lint, then was still building the APK when the subsequent Gregorian/timezone work was added. The latest branch head includes the Gregorian converter, timezone adapter, their tests, and Jalali↔Gregorian cross-checks; it still requires its own complete CI result before these newer changes can be called verified.
 
 No production engine is selected.
