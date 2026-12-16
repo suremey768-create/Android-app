@@ -54,4 +54,4 @@ This is a candidate, not a production selection. Upstream test claims are not tr
 
 ## Current result
 
-Pending the first CI run on this branch. No production engine is selected.
+Candidate source, CC0 reference data, official leap-year table, and JVM tests are committed. CI execution is still pending verification. No production engine is selected.
