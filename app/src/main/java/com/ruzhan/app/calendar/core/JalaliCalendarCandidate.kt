@@ -27,7 +27,7 @@ object JalaliCalendarCandidate {
     /** 1 Farvardin 1178. */
     const val MIN_JDN = 2_378_211L
     /** Last day of Esfand 3000. */
-    const val MAX_JDN = 3_044_046L
+    const val MAX_JDN = 3_044_047L
 
     private const val EPOCH_JDN = 1948320L
 
