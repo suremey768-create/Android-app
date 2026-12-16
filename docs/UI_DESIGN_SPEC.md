@@ -154,9 +154,11 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Correct and test the Farvardin 1404 weekday expectation against the engine's weekday convention and Gregorian reference date.
 
 ### UI-03 — Calendar interactions
-- [ ] Add day selection and return-to-today behavior.
-- [ ] Verify month-boundary behavior and disabled navigation.
-- [ ] Add semantics and touch-target checks.
+- [x] Add day selection as state separate from today.
+- [x] Add a return-to-today action that restores both today's month and selected date.
+- [x] Verify month navigation at year and verified-range boundaries.
+- [x] Add Persian accessible date descriptions, selected semantics, and 48dp day-cell touch targets.
+- [ ] Inspect touch behavior and RTL accessibility order on a physical device.
 
 ### UI-04 — Appearance preference
 - [ ] Add System / Light / Dark selection in a real settings surface.
