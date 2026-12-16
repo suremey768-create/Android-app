@@ -35,7 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ruzhan.app.calendar.core.GregorianCalendarCore
 import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
+import com.ruzhan.app.calendar.core.JalaliGregorianConverter
 import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.calendar.core.JalaliMonth
 import com.ruzhan.app.calendar.core.JalaliMonthGrid
@@ -237,6 +239,7 @@ private fun CalendarCard(
                 showReturnToToday = showReturnToToday,
                 onReturnToToday = onReturnToToday,
             )
+            DateDetails(date = selectedDate ?: today)
             WeekdayHeader()
             MonthDays(grid, today, selectedDate, onSelectDay)
         }
@@ -289,6 +292,68 @@ private fun DateSummary(
         }
     }
 }
+
+
+@Composable
+private fun DateDetails(date: JalaliDate) {
+    val gregorian = JalaliGregorianConverter.toGregorian(date)
+    val weekday = JalaliCalendarCandidate.WEEKDAY_NAMES_FA[
+        JalaliCalendarCandidate.dayOfWeek(date.year, date.month, date.day)
+    ]
+    val gregorianLabel = buildString {
+        append(PersianNumberFormatter.isolate(gregorian.day))
+        append(" ")
+        append(GREGORIAN_MONTH_NAMES_FA[gregorian.month - 1])
+        append(" ")
+        append(PersianNumberFormatter.isolate(gregorian.year))
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "جزئیات تاریخ",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            DateDetailRow(label = "روز هفته", value = weekday)
+            DateDetailRow(label = "معادل میلادی", value = gregorianLabel)
+        }
+    }
+}
+
+@Composable
+private fun DateDetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+private val GREGORIAN_MONTH_NAMES_FA = listOf(
+    "ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن",
+    "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر",
+)
 
 @Composable
 private fun WeekdayHeader() {
