@@ -4,7 +4,6 @@ import com.ibm.icu.util.Calendar as IcuCalendar
 import com.ibm.icu.util.PersianCalendar
 import com.ibm.icu.util.ULocale
 import java.time.LocalDate
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,7 +53,7 @@ class JalaliCalendarCandidateTest {
 
     @Test
     fun icu4j79_1_matchesCandidateForEverySupportedCivilDay() {
-        val icu = PersianCalendar(TimeZone.getTimeZone("UTC"), ULocale("fa_IR"))
+        val icu = PersianCalendar(com.ibm.icu.util.TimeZone.getTimeZone("UTC"), ULocale("fa_IR"))
         val millisPerDay = 86_400_000L
         val unixEpochJdn = 2_440_588L
         val utcNoonOffset = 43_200_000L
