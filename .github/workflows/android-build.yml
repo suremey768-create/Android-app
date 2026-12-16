@@ -148,7 +148,7 @@ jobs:
           test -s "$APK"
           SIGNER_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK")"
           printf '%s\n' "$SIGNER_OUTPUT"
-          ACTUAL_FINGERPRINT="$(printf '%s\n' "$SIGNER_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print tolower($2); exit}' | tr -d ':')"
+          ACTUAL_FINGERPRINT="$(printf '%s\n' "$SIGNER_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {print tolower($NF); exit}' | tr -d ':')"
           EXPECTED_FINGERPRINT="108eb31ad428207c0d0f94c6090ee9a9dd246523a59c176a10a84b41dee2dd84"
           if [ "$ACTUAL_FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]; then
             echo "::error::APK signer fingerprint does not match the approved Ruzhan upload certificate."
