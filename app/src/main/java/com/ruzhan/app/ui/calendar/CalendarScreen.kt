@@ -142,7 +142,7 @@ private fun CalendarCard(
                     )
                 }
                 Text(
-                    text = "${JalaliCalendarCandidate.MONTH_NAMES_FA[grid.month.month - 1]} ${persianDigits(grid.month.year)}",
+                    text = "${JalaliCalendarCandidate.MONTH_NAMES_FA[grid.month.month - 1]} ${PersianNumberFormatter.isolate(grid.month.year)}",
                     modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
@@ -266,7 +266,7 @@ private fun MonthDays(
                         val isSelected = selectedDate?.let {
                             grid.month.year == it.year && grid.month.month == it.month && day == it.day
                         } ?: false
-                        val accessibleDate = "${JalaliCalendarCandidate.WEEKDAY_NAMES_FA[weekdayIndex]}، ${persianDigits(day)} ${JalaliCalendarCandidate.MONTH_NAMES_FA[grid.month.month - 1]} ${persianDigits(grid.month.year)}"
+                        val accessibleDate = "${JalaliCalendarCandidate.WEEKDAY_NAMES_FA[weekdayIndex]}، ${PersianNumberFormatter.digits(day)} ${JalaliCalendarCandidate.MONTH_NAMES_FA[grid.month.month - 1]} ${PersianNumberFormatter.digits(grid.month.year)}"
 
                         Box(
                             modifier = cellModifier
@@ -289,7 +289,7 @@ private fun MonthDays(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
-                                        text = persianDigits(day),
+                                        text = PersianNumberFormatter.isolate(day),
                                         color = when {
                                             isToday -> MaterialTheme.colorScheme.onPrimary
                                             isSelected -> MaterialTheme.colorScheme.primary
@@ -313,10 +313,6 @@ private fun dateLabel(date: JalaliDate): String {
         JalaliCalendarCandidate.dayOfWeek(date.year, date.month, date.day)
     ]
     val month = JalaliCalendarCandidate.MONTH_NAMES_FA[date.month - 1]
-    return "$weekday، ${persianDigits(date.day)} $month ${persianDigits(date.year)}"
+    return "$weekday، ${PersianNumberFormatter.isolate(date.day)} $month ${PersianNumberFormatter.isolate(date.year)}"
 }
 
-private fun persianDigits(value: Int): String =
-    value.toString().map { digit ->
-        if (digit in '0'..'9') ('۰'.code + (digit - '0')).toChar() else digit
-    }.joinToString()
