@@ -1,0 +1,28 @@
+# Decision Register
+
+**Status:** Provisional  
+**Last updated:** 2026-12-16
+
+| ID | Decision | Current position | Status | Revisit when |
+|---|---|---|---|---|
+| D-001 | Product name | Ruzhan (روژان), working name | Provisional | Trademark/store-name review |
+| D-002 | Platform | Android first | Confirmed by owner | A validated cross-platform demand appears |
+| D-003 | Development workflow | Browser-based and cloud-assisted | Confirmed by owner | Build/test limitations require a change |
+| D-004 | Primary calendar | Jalali | Confirmed by owner intent | Not expected |
+| D-005 | Additional calendars | Gregorian and Hijri | Provisional scope | Hijri method and UX are validated |
+| D-006 | Architecture principle | Offline-first | Proposed | Only if a concrete requirement disproves it |
+| D-007 | Core date logic | Independent, tested calendar module | Proposed | Implementation spike reveals constraints |
+| D-008 | Events storage | Local-first database | Proposed | Data model and migration review |
+| D-009 | Cloud accounts/sync | Excluded from MVP | Proposed | User research demonstrates a must-have need |
+| D-010 | Monetization | Defer until core value is validated | Proposed | User testing and cost analysis |
+| D-011 | Widgets | Post-MVP candidate | Proposed | MVP scope review |
+| D-012 | Minimum Android version | Not decided | Open | Compatibility research |
+| D-013 | Hijri calculation/source | Not decided | Open | Source and policy review |
+| D-014 | Holiday data source | Not decided | Open | Official source verification |
+| D-015 | Repository | Existing empty Android-app repository used as initial workspace | Provisional | Rename or move repository after owner confirmation |
+
+## Change policy
+- Confirmed decisions require explicit owner approval to change.
+- Provisional decisions may change after evidence or a technical spike.
+- Open decisions must not be silently treated as settled.
+- Material changes should record the reason, alternatives, consequences, and date in an ADR.
