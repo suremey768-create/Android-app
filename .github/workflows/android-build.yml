@@ -93,6 +93,12 @@ jobs:
             exit 1
           fi
 
+      - name: Make gradlew executable
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          test -x ./gradlew
+
       - name: Verify wrapper and Gradle distribution checksum
         run: ./gradlew --version
 
