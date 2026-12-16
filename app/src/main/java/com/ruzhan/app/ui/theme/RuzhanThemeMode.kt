@@ -4,7 +4,7 @@ package com.ruzhan.app.ui.theme
  * User-selected appearance policy. The stored values are stable preferences,
  * not localized UI labels.
  */
-internal enum class RuzhanThemeMode(val storageValue: String) {
+enum class RuzhanThemeMode(val storageValue: String) {
     SYSTEM("system"),
     LIGHT("light"),
     DARK("dark");
