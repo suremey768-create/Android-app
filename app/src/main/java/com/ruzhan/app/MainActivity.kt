@@ -37,6 +37,7 @@ import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
 import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.calendar.core.JalaliMonth
 import com.ruzhan.app.calendar.core.JalaliMonthGrid
+import com.ruzhan.app.ui.theme.RuzhanTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -76,7 +77,7 @@ private fun RuzhanApp(today: JalaliDate) {
     val monthGrid = remember(visibleMonth) { JalaliMonthGrid.create(visibleMonth) }
 
     CompositionLocalProviderRtl {
-        MaterialTheme {
+        RuzhanTheme {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,

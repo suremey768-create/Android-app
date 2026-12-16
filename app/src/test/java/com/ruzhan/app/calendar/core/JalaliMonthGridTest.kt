@@ -9,14 +9,17 @@ import org.junit.Test
 class JalaliMonthGridTest {
 
     @Test
-    fun firstFarvardin1404StartsOnSaturday() {
+    fun firstFarvardin1404StartsOnFriday() {
         val grid = JalaliMonthGrid.create(JalaliMonth(1404, 1))
 
-        assertEquals(0, grid.firstWeekday)
+        // 1404/01/01 is Friday, 2025-03-21; Friday is index 6
+        // because the Jalali grid starts on Saturday (index 0).
+        assertEquals(6, grid.firstWeekday)
         assertEquals(31, grid.daysInMonth)
-        assertEquals(1, grid.cells.first())
-        assertEquals(31, grid.cells[30])
-        assertNull(grid.cells[31])
+        assertNull(grid.cells[0])
+        assertEquals(1, grid.cells[6])
+        assertEquals(31, grid.cells[36])
+        assertNull(grid.cells[37])
     }
 
     @Test
