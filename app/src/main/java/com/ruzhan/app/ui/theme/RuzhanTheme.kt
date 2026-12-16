@@ -2,6 +2,7 @@ package com.ruzhan.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -17,7 +18,7 @@ private val RuzhanLightColors = lightColorScheme(
     surface = Color(0xFFFFFEFA),
     onSurface = Color(0xFF29251F),
     surfaceVariant = Color(0xFFEEE8DE),
-    onSurfaceVariant = Color(0xFF71695F),
+    onSurfaceVariant = Color(0xFF6E665C),
     outline = Color(0xFFDED5C9),
 )
 
@@ -35,23 +36,14 @@ private val RuzhanDarkColors = darkColorScheme(
     outline = Color(0xFF494138),
 )
 
-/**
- * Ruzhan's explicit brand palettes. The initial theme follows Android's
- * system appearance; a persisted in-app override is intentionally deferred
- * to the appearance-settings stage.
- */
-@Composable
-fun RuzhanTheme(
-    content: @Composable () -> Unit,
-) {
-    val colorScheme = if (isSystemInDarkTheme()) {
-        RuzhanDarkColors
-    } else {
-        RuzhanLightColors
-    }
+private val RuzhanTypography = Typography()
 
+@Composable
+fun RuzhanTheme(content: @Composable () -> Unit) {
+    val colorScheme = if (isSystemInDarkTheme()) RuzhanDarkColors else RuzhanLightColors
     MaterialTheme(
         colorScheme = colorScheme,
+        typography = RuzhanTypography,
         content = content,
     )
 }

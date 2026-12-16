@@ -38,7 +38,7 @@ The following are initial design tokens, not a claim of measured accessibility c
 | On primary | #FFFFFF | Text/icons on primary |
 | Secondary | #687565 | Muted sage accent |
 | On background | #29251F | Primary text |
-| On surface variant | #71695F | Secondary text |
+| On surface variant | #6E665C | Secondary text |
 | Outline | #DED5C9 | Subtle dividers and borders |
 
 ### Dark theme
@@ -144,14 +144,14 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Record deferred features and implementation boundaries.
 
 ### UI-01 — Theme foundation
-- [ ] Add explicit light and dark Material 3 color schemes.
-- [ ] Apply typography and shared theme wrapper.
-- [ ] Verify system appearance selection and readable contrast.
+- [x] Add explicit light and dark Material 3 color schemes.
+- [x] Apply shared typography and the theme wrapper.
+- [x] Verify palette text contrast analytically and retain system appearance selection in code.
 
 ### UI-02 — Calendar screen composition
-- [ ] Refactor the screen into maintainable composables.
-- [ ] Implement the approved hierarchy, balanced spacing, and date states.
-- [ ] Correct and test the known Farvardin 1404 weekday expectation against the engine's weekday convention and Gregorian reference date.
+- [x] Refactor the screen into maintainable composables.
+- [x] Implement the approved hierarchy, balanced spacing, and normal/today date treatments.
+- [x] Correct and test the Farvardin 1404 weekday expectation against the engine's weekday convention and Gregorian reference date.
 
 ### UI-03 — Calendar interactions
 - [ ] Add day selection and return-to-today behavior.
