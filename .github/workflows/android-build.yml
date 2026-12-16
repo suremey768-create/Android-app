@@ -129,9 +129,9 @@ jobs:
             echo "## First-APK spike: build summary"
             echo ""
             echo "- Gradle: $GRADLE_VERSION"
-            echo "- APK: `$APK`"
+            echo "- APK: $APK"
             echo "- APK size: $APK_SIZE bytes"
-            echo "- APK SHA-256: `$APK_SHA256`"
+            echo "- APK SHA-256: $APK_SHA256"
             echo "- Wrapper JAR bootstrapped in runner: ${{ steps.wrapper.outputs.bootstrapped }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
