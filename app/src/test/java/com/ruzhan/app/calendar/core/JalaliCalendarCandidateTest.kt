@@ -74,9 +74,8 @@ class JalaliCalendarCandidateTest {
     fun knownModernAndHistoricalAnchors_areStable() {
         assertEquals(2460756L, JalaliCalendarCandidate.toJdn(1404, 1, 1))
         assertEquals(JalaliDate(1404, 1, 1), JalaliCalendarCandidate.fromJdn(2460756L))
-        assertEquals(1582713L, JalaliCalendarCandidate.toJdn(-1000, 1, 1))
-        assertEquals(1947955L, JalaliCalendarCandidate.toJdn(0, 1, 1))
-        assertEquals(JalaliDate(-5334, 9, 3), JalaliCalendarCandidate.fromJdn(0L))
+        assertEquals(JalaliDate(1178, 1, 1), JalaliCalendarCandidate.fromJdn(JalaliCalendarCandidate.MIN_JDN))
+        assertEquals(JalaliDate(3000, 12, 30), JalaliCalendarCandidate.fromJdn(JalaliCalendarCandidate.MAX_JDN))
         assertTrue(JalaliCalendarCandidate.isLeapYear(1403))
         assertFalse(JalaliCalendarCandidate.isLeapYear(1404))
     }
@@ -136,6 +135,9 @@ class JalaliCalendarCandidateTest {
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MIN_YEAR - 1, 1, 1)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            JalaliCalendarCandidate.toJdn(JalaliCalendarCandidate.MAX_YEAR + 1, 1, 1)
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             JalaliCalendarCandidate.isLeapYear(Int.MAX_VALUE)
