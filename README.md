@@ -15,6 +15,7 @@ Ruzhan is an Android calendar project focused first on a dependable Persian (Jal
 - [Decision Register](docs/DECISION_REGISTER.md)
 - [Risk Register](docs/RISK_REGISTER.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Technical Feasibility Review](docs/TECHNICAL_REVIEW.md)
 - [ADR-001: Android technology direction](docs/adr/ADR-001-android-technology.md)
 - [ADR-002: Offline-first data architecture](docs/adr/ADR-002-offline-first.md)
 - [ADR-003: Jalali calendar engine evaluation](docs/adr/ADR-003-jalali-calendar-engine.md)
