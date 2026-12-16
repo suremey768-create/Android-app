@@ -164,13 +164,14 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Add System / Light / Dark selection in a real settings surface.
 - [x] Persist the preference locally using app-private SharedPreferences.
 - [x] Apply explicit light/dark schemes immediately when the preference changes.
-- [ ] Verify persistence after force-stop/relaunch and inspect all three modes on a physical device.
+- [x] Verify persistence after closing and reopening the app, and inspect all three modes on a physical device (owner-confirmed).
 
 ### UI-04 implementation notes
 - The appearance dialog is reachable from the main calendar header and offers System / Light / Dark.
 - The selected mode is stored in app-private SharedPreferences; no new dependency or network permission is introduced.
 - System mode continues to follow Android system appearance. Light and Dark explicitly override it.
-- Physical-device verification remains required before UI-04 is fully accepted.
+- Owner-confirmed physical-device verification: all three modes render correctly, and the selected preference survives closing and reopening the app.
+- UI-04 is accepted.
 
 ### Acceptance gate
 - JVM tests pass.
