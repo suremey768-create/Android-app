@@ -1,6 +1,10 @@
 package com.ruzhan.app.calendar.core
 
+import com.ibm.icu.util.Calendar as IcuCalendar
+import com.ibm.icu.util.PersianCalendar
+import com.ibm.icu.util.ULocale
 import java.time.LocalDate
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +50,24 @@ class JalaliCalendarCandidateTest {
             }
         }
         assertEquals("Reference dataset should cover 665,837 days", 665_837, checkedDays)
+    }
+
+    @Test
+    fun icu4j79_1_matchesCandidateForEverySupportedCivilDay() {
+        val icu = PersianCalendar(TimeZone.getTimeZone("UTC"), ULocale("fa_IR"))
+        val millisPerDay = 86_400_000L
+        val unixEpochJdn = 2_440_588L
+        val utcNoonOffset = 43_200_000L
+
+        for (jdn in JalaliCalendarCandidate.MIN_JDN..JalaliCalendarCandidate.MAX_JDN) {
+            val expected = JalaliCalendarCandidate.fromJdn(jdn)
+            // Use UTC noon to avoid any midnight or timezone-boundary ambiguity.
+            icu.timeInMillis = (jdn - unixEpochJdn) * millisPerDay + utcNoonOffset
+
+            assertEquals("ICU4J year mismatch at JDN $jdn", expected.year, icu.get(IcuCalendar.YEAR))
+            assertEquals("ICU4J month mismatch at JDN $jdn", expected.month, icu.get(IcuCalendar.MONTH) + 1)
+            assertEquals("ICU4J day mismatch at JDN $jdn", expected.day, icu.get(IcuCalendar.DATE))
+        }
     }
 
     @Test
