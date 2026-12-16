@@ -14,20 +14,32 @@ import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
 import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.ui.calendar.CalendarScreen
 import com.ruzhan.app.ui.theme.RuzhanTheme
+import com.ruzhan.app.ui.theme.RuzhanThemeMode
 
 class MainActivity : ComponentActivity() {
+    private companion object {
+        const val PREFERENCES_NAME = "ruzhan_preferences"
+        const val THEME_MODE_KEY = "theme_mode"
+    }
+
     private var today by mutableStateOf<JalaliDate?>(null)
+    private var themeMode by mutableStateOf(RuzhanThemeMode.SYSTEM)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshToday()
+        themeMode = loadThemeMode()
         setContent {
             today?.let { currentDate ->
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Rtl,
                 ) {
-                    RuzhanTheme {
-                        CalendarScreen(today = currentDate)
+                    RuzhanTheme(mode = themeMode) {
+                        CalendarScreen(
+                            today = currentDate,
+                            themeMode = themeMode,
+                            onThemeModeChange = ::saveThemeMode,
+                        )
                     }
                 }
             }
@@ -37,6 +49,20 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshToday()
+    }
+
+    private fun loadThemeMode(): RuzhanThemeMode {
+        val storedValue = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .getString(THEME_MODE_KEY, null)
+        return RuzhanThemeMode.fromStoredValue(storedValue)
+    }
+
+    private fun saveThemeMode(mode: RuzhanThemeMode) {
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .edit()
+            .putString(THEME_MODE_KEY, mode.storageValue)
+            .apply()
+        themeMode = mode
     }
 
     private fun refreshToday() {

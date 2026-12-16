@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,9 +39,15 @@ import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
 import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.calendar.core.JalaliMonth
 import com.ruzhan.app.calendar.core.JalaliMonthGrid
+import com.ruzhan.app.ui.theme.RuzhanThemeMode
 
 @Composable
-fun CalendarScreen(today: JalaliDate) {
+fun CalendarScreen(
+    today: JalaliDate,
+    themeMode: RuzhanThemeMode,
+    onThemeModeChange: (RuzhanThemeMode) -> Unit,
+) {
+    var showAppearanceDialog by remember { mutableStateOf(false) }
     var visibleMonth by remember(today.year, today.month) {
         mutableStateOf(JalaliMonth(today.year, today.month))
     }
@@ -55,7 +63,7 @@ fun CalendarScreen(today: JalaliDate) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppHeader()
+            AppHeader(onOpenAppearance = { showAppearanceDialog = true })
             CalendarCard(
                 grid = grid,
                 today = today,
@@ -77,10 +85,20 @@ fun CalendarScreen(today: JalaliDate) {
             )
         }
     }
+    if (showAppearanceDialog) {
+        AppearanceDialog(
+            selectedMode = themeMode,
+            onDismiss = { showAppearanceDialog = false },
+            onSelectMode = { mode ->
+                onThemeModeChange(mode)
+                showAppearanceDialog = false
+            },
+        )
+    }
 }
 
 @Composable
-private fun AppHeader() {
+private fun AppHeader(onOpenAppearance: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -98,6 +116,56 @@ private fun AppHeader() {
             style = MaterialTheme.typography.labelMedium,
             letterSpacing = 0.3.sp,
         )
+        TextButton(onClick = onOpenAppearance, modifier = Modifier.height(48.dp)) {
+            Text("تنظیمات نمایش")
+        }
+    }
+}
+
+
+@Composable
+private fun AppearanceDialog(
+    selectedMode: RuzhanThemeMode,
+    onDismiss: () -> Unit,
+    onSelectMode: (RuzhanThemeMode) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ظاهر برنامه") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AppearanceOption("هماهنگ با دستگاه", RuzhanThemeMode.SYSTEM, selectedMode, onSelectMode)
+                AppearanceOption("روشن", RuzhanThemeMode.LIGHT, selectedMode, onSelectMode)
+                AppearanceOption("تاریک", RuzhanThemeMode.DARK, selectedMode, onSelectMode)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("بستن") }
+        },
+    )
+}
+
+@Composable
+private fun AppearanceOption(
+    label: String,
+    mode: RuzhanThemeMode,
+    selectedMode: RuzhanThemeMode,
+    onSelectMode: (RuzhanThemeMode) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clickable(role = Role.RadioButton) { onSelectMode(mode) }
+            .semantics { selected = mode == selectedMode },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        RadioButton(
+            selected = mode == selectedMode,
+            onClick = { onSelectMode(mode) },
+        )
+        Text(label, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

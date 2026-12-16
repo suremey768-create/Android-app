@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.ruzhan.app.ui.theme.RuzhanThemeMode
 
 private val RuzhanLightColors = lightColorScheme(
     primary = Color(0xFF76533D),
@@ -39,8 +40,16 @@ private val RuzhanDarkColors = darkColorScheme(
 private val RuzhanTypography = Typography()
 
 @Composable
-fun RuzhanTheme(content: @Composable () -> Unit) {
-    val colorScheme = if (isSystemInDarkTheme()) RuzhanDarkColors else RuzhanLightColors
+fun RuzhanTheme(
+    mode: RuzhanThemeMode = RuzhanThemeMode.SYSTEM,
+    content: @Composable () -> Unit,
+) {
+    val useDarkTheme = when (mode) {
+        RuzhanThemeMode.SYSTEM -> isSystemInDarkTheme()
+        RuzhanThemeMode.LIGHT -> false
+        RuzhanThemeMode.DARK -> true
+    }
+    val colorScheme = if (useDarkTheme) RuzhanDarkColors else RuzhanLightColors
     MaterialTheme(
         colorScheme = colorScheme,
         typography = RuzhanTypography,
