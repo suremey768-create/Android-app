@@ -92,7 +92,6 @@ fun CalendarScreen(
                 selectedDate = selectedDate,
                 showReturnToToday = showReturnToToday,
                 onSelectDay = { selectedDate = JalaliDate(visibleMonth.year, visibleMonth.month, it) },
-                eventRepository = eventRepository,
                 onReturnToToday = {
                     visibleMonth = todayMonth
                     selectedDate = today
@@ -106,6 +105,7 @@ fun CalendarScreen(
                     selectedDate = null
                 },
             )
+            EventSection(date = selectedDate ?: today, repository = eventRepository)
         }
     }
     }
@@ -263,7 +263,6 @@ private fun CalendarCard(
                 onReturnToToday = onReturnToToday,
             )
             DateDetails(date = selectedDate ?: today)
-            EventSection(date = selectedDate ?: today, repository = eventRepository)
             WeekdayHeader()
             MonthDays(grid, today, selectedDate, onSelectDay)
         }
