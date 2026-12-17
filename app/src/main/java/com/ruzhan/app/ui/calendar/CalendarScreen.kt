@@ -23,12 +23,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -45,6 +47,8 @@ import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.calendar.core.JalaliMonth
 import com.ruzhan.app.calendar.core.JalaliMonthGrid
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
+
+private const val CALENDAR_MAX_FONT_SCALE = 1.3f
 
 @Composable
 fun CalendarScreen(
@@ -63,7 +67,13 @@ fun CalendarScreen(
     val todayMonth = JalaliMonth(today.year, today.month)
     val showReturnToToday = visibleMonth != todayMonth || selectedDate != today
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val currentDensity = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides currentDensity.copy(
+            fontScale = currentDensity.fontScale.coerceAtMost(CALENDAR_MAX_FONT_SCALE),
+        ),
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -92,6 +102,7 @@ fun CalendarScreen(
                 },
             )
         }
+    }
     }
     if (showAppearanceDialog) {
         AppearanceDialog(
