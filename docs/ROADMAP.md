@@ -33,7 +33,7 @@
 - [x] Add unit tests for engine boundaries, conversion, invalid input, and representative date cases.
 - [x] Verify core calendar screen and date details on a physical Android device.
 - [x] Owner-confirmed TalkBack basic operation.
-- [ ] Verify calendar weekday header and 1.3x font-scale behavior on a physical device at normal and large font settings.
+- [x] Verify weekday header and 1.3x font-scale behavior on a physical device at normal, maximum system font, and narrow portrait layout.
 - [x] Improve source semantics for separate today/selected announcements and mark date details as a heading.
 - [x] Allow vertical scrolling when the screen content exceeds the viewport.
 - [ ] Approve and integrate a traceable Iranian holiday/occasion dataset.
@@ -42,13 +42,16 @@
 **Exit gate:** The Jalali month and date-detail experience works offline, has bounded date calculations, and passes automated and physical-device checks. Holiday and Hijri data remain excluded until their sources and policies are approved.
 
 ## Phase 3 — MVP personal calendar
-- [ ] Approve event data model and local persistence/migration strategy.
-- [ ] Event create/edit/delete.
-- [ ] Define and implement reminders and notification permission handling.
+- [ ] Approve event data model and local persistence/migration strategy (see ADR-004 and docs/events; Room/KSP compatibility spike is evidence only).
+- [ ] Implement production event Entity/DAO/Repository and exported schema.
+- [ ] Implement event create/edit/delete and selected-date list.
+- [ ] Add explicit non-destructive migrations and migration tests.
+- [ ] Reconcile and implement Android backup/device-transfer policy and Persian disclosure.
+- [ ] Define and implement reminders only after separate scope and scheduling approval.
 - [ ] Persian RTL, digits, accessibility, and localization review across all MVP flows.
 - [ ] End-to-end user-task tests on representative physical devices.
 
-**Exit gate:** Core personal-calendar tasks work reliably offline on supported devices.
+**Exit gate:** Core personal-calendar tasks work reliably offline on supported devices, with tested data preservation and approved privacy behavior.
 
 ## Phase 4 — Release candidate
 - [ ] Security and privacy review.
@@ -60,7 +63,7 @@
 
 ## Post-MVP candidates
 - Home-screen widgets.
-- Cloud backup/sync (explicit opt-in).
+- Cloud sync/accounts (explicit separate opt-in and policy review).
 - Recurring events and advanced search, if not included in MVP.
 - Additional locales and calendar conventions.
 - Premium customization and monetization.
@@ -69,4 +72,4 @@
 ## Guardrails
 - Do not invent holidays, Hijri dates, or event data.
 - Do not mark open decisions as settled without owner approval.
-- Keep work on the experiment branch; do not modify `main`, merge, or release without explicit authorization.
+- Keep work on experiment/documentation branches; do not modify `main`, merge, or release without explicit authorization.

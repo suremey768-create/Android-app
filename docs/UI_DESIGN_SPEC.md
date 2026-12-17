@@ -1,7 +1,7 @@
 # Ruzhan UI Design Specification
 
 **Status:** Owner-approved design direction; implementation staged.
-**Version:** 1.1
+**Version:** 1.2
 **Date:** 2026-12-17
 
 ## 1. Approved direction
@@ -123,14 +123,19 @@ Weekends must not be styled as official holidays. Holiday styling is prohibited 
 - Light and dark rendering.
 - Persian RTL and numerals.
 
+### Planned event interaction (not implemented)
+- Selecting a date will show that date's events in the details area below the calendar.
+- Multiple events per date are supported; all-day entries appear first, followed by timed entries in chronological order.
+- Tapping an event opens details/edit; deletion requires confirmation.
+- The empty state must not contain fabricated sample events.
+- This UI direction does not authorize reminders, recurrence, multi-day events, or cloud sync.
+
 ### Explicitly deferred
 - Holiday and occasion datasets.
 - Hijri calendar and its convention.
-- Event creation, editing, storage, and reminders.
+- Event creation, editing, storage, and reminders until the event implementation phase is approved and built.
 - Widgets, accounts, cloud sync, and AI.
 - Release signing and distribution work.
-
-Do not add fake sample events or nonfunctional bottom-navigation items to make the interface look complete.
 
 ## 9. Compose implementation boundaries
 
@@ -165,7 +170,6 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Owner-confirmed TalkBack basic operation; no additional TalkBack changes are included in this slice.
 - [x] Day semantics now announce today and selected independently; date-details title is a heading.
 - [x] Main screen allows vertical scrolling when content exceeds the viewport.
-- [ ] Verify the revised weekday header and 1.3x calendar font-scale cap on a physical device at normal, large, and maximum system font settings.
 
 ### UI-04 — Appearance preference
 - [x] Add System / Light / Dark selection in a real settings surface.
@@ -192,13 +196,16 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 
 **UI-05 scope note:** Hijri date and official holidays are intentionally omitted until a reliable convention and traceable data source are approved. This acceptance does not imply those features exist.
 
-**UI-06 implementation note (large-font layout verification pending)**
-- Static semantics improvements expose today/selected state separately and identify the date-details title as a heading.
-- The main screen can scroll vertically when content no longer fits; ordinary-sized layouts should not need to scroll.
-- Calendar-screen font scaling is capped at 1.3x using a reconstructed `Density` value; other app surfaces are not globally capped.
-- Weekday names remain complete and use explicit two-line display labels where needed; semantic descriptions retain each original full weekday name.
-- Workflow APK metadata reads `versionName` and `versionCode` from `app/build.gradle.kts` rather than a stale literal.
-- No instrumented Compose test or emulator CI was added: the current project has no Android UI test infrastructure, and introducing emulator CI would materially increase workflow cost. Source-level layout changes do not prove the visual result across device widths and font settings; the revised weekday header still needs physical-device verification. Basic TalkBack operation has been owner-confirmed.
+### UI-06 — Weekday header and large-font layout
+- [x] Keep full weekday names, using explicit two-line labels where needed.
+- [x] Cap calendar-only font scaling at 1.3x; other app surfaces are not globally capped.
+- [x] Preserve semantic descriptions with the original full weekday names.
+- [x] Owner-confirmed physical-device check at normal font size: all weekday names visible without overlap.
+- [x] Owner-confirmed physical-device check at maximum system font size: no clipping or overlap.
+- [x] Owner-confirmed narrow portrait check: no unintended horizontal scrolling.
+- [x] Basic TalkBack operation was already owner-confirmed; this slice did not reopen that test.
+
+**UI-06 evidence note:** CI Run #44 passed JVM tests, Android lint, stable-signed debug APK build, signature verification, and artifact upload. No instrumented Compose test or emulator CI was added; the visual acceptance above is based on the owner's physical-device observations.
 
 ### Acceptance gate
 - JVM tests pass.
