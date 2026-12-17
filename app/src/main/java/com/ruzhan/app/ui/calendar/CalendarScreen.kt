@@ -48,6 +48,7 @@ import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.calendar.core.JalaliMonth
 import com.ruzhan.app.calendar.core.JalaliMonthGrid
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
+import com.ruzhan.app.events.LocalEventRepository
 
 private const val CALENDAR_MAX_FONT_SCALE = 1.3f
 
@@ -56,6 +57,7 @@ fun CalendarScreen(
     today: JalaliDate,
     themeMode: RuzhanThemeMode,
     onThemeModeChange: (RuzhanThemeMode) -> Unit,
+    eventRepository: LocalEventRepository,
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var visibleMonth by remember(today.year, today.month) {
@@ -90,6 +92,7 @@ fun CalendarScreen(
                 selectedDate = selectedDate,
                 showReturnToToday = showReturnToToday,
                 onSelectDay = { selectedDate = JalaliDate(visibleMonth.year, visibleMonth.month, it) },
+                eventRepository = eventRepository,
                 onReturnToToday = {
                     visibleMonth = todayMonth
                     selectedDate = today
@@ -200,6 +203,7 @@ private fun CalendarCard(
     onReturnToToday: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    eventRepository: LocalEventRepository,
 ) {
     val previousMonth = grid.month.shiftedBy(-1)
     val nextMonth = grid.month.shiftedBy(1)
@@ -259,6 +263,7 @@ private fun CalendarCard(
                 onReturnToToday = onReturnToToday,
             )
             DateDetails(date = selectedDate ?: today)
+            EventSection(date = selectedDate ?: today, repository = eventRepository)
             WeekdayHeader()
             MonthDays(grid, today, selectedDate, onSelectDay)
         }
