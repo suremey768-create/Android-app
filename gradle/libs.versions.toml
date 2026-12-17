@@ -1,10 +1,6 @@
 # Pinned toolchain and dependency versions for the first-APK feasibility spike.
 #
 # Selection rationale is documented in docs/experiments/FIRST_APK_SPIKE.md.
-# Versions are mutually compatible stable releases checked against:
-#   - AGP 9.5 release notes (requires Gradle >= 9.6.0, JDK >= 17, max API 37)
-#   - Gradle 9.9.4 compatibility matrix (embedded Kotlin 2.4.21)
-#   - Compose BOM 2026.12.00 mapping
 [versions]
 agp = "9.5.3"
 kotlin = "2.4.21"
@@ -12,15 +8,20 @@ activityCompose = "1.13.0"
 composeBom = "2026.12.00"
 junit = "4.13.2"
 icu4j = "79.1"
+room = "2.8.5"
+ksp = "2.3.15"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 icu4j = { group = "com.ibm.icu", name = "icu4j", version.ref = "icu4j" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
