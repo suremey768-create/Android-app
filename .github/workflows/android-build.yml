@@ -163,10 +163,6 @@ jobs:
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           APK_SIZE="$(stat -c%s "$APK")"
           GRADLE_VERSION="$(./gradlew --version | grep '^Gradle ' | awk '{print $2}')"
-          {
-            echo "## Ruzhan stable-signed debug build"
-            echo ""
-            echo "- Gradle: $GRADLE_VERSION"
           VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
           VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n 1)"
           if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
