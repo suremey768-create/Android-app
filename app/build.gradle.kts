@@ -32,6 +32,16 @@ android {
         }
     }
 
+    defaultConfig {
+        applicationId = "com.ruzhan.app"
+        // PROVISIONAL BUILD ASSUMPTION - D-012 remains open.
+        minSdk = 24
+        targetSdk = 37
+        versionCode = 3
+        versionName = "0.1.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
     signingConfigs {
         if (hasCompleteStableSigningValues) {
             create("stableDistribution") {
@@ -41,15 +51,6 @@ android {
                 keyPassword = stableKeyPassword
             }
         }
-    }
-
-    defaultConfig {
-        applicationId = "com.ruzhan.app"
-        // PROVISIONAL BUILD ASSUMPTION - D-012 remains open.
-        minSdk = 24
-        targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.2"
     }
 
     buildTypes {
@@ -88,4 +89,8 @@ dependencies {
     implementation(libs.icu4j)
 
     testImplementation(libs.junit)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Room codegen, JVM tests, and Android lint
+    name: Room codegen, JVM tests, Android lint, and Room instrumentation
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -75,6 +75,17 @@ jobs:
             :app:testDebugUnitTest \
             :app:lintDebug
 
+      - name: Run Room database integration tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: ./gradlew --stacktrace :app:connectedDebugAndroidTest
+
       - name: Verify Room schema export
         run: |
           set -euo pipefail
@@ -91,10 +102,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload JVM test results
+      - name: Upload JVM and Android test results
         uses: actions/upload-artifact@v7
         with:
           name: local-event-storage-test-results
-          path: app/build/test-results/**/*.xml
+          path: |
+            app/build/test-results/**/*.xml
+            app/build/outputs/androidTest-results/**/*.xml
           if-no-files-found: error
           retention-days: 30
