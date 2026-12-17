@@ -62,7 +62,7 @@ Avoid using primary color for large areas. Reserve it for hierarchy, selection, 
 - Use the Android system Persian-capable sans-serif fallback initially; do not add a font download or bundled font until glyph coverage, license, APK size, and device rendering are verified.
 - Month title: 20–24sp, medium/semibold.
 - Today's date / selected date: 14–16sp.
-- Weekday labels: 12–13sp, medium.
+- Weekday labels: 11sp, medium; compound names may use two lines with a 14sp line height.
 - Day numbers: 16–18sp, medium for selected/today.
 - Supporting labels: 12–14sp.
 - Use Persian digits for Jalali day numbers and Jalali year. Avoid forcing Persian digits into identifiers or technical values.
@@ -79,6 +79,8 @@ Reading order in RTL:
 6. A restrained bottom support area only when it contains a real action or useful information; do not add decorative filler.
 
 The grid should use balanced spacing and touch targets. Each day cell should be large enough for reliable touch interaction on common phone widths. The layout must avoid horizontal scrolling. It should remain non-scrollable when content fits, but allow vertical scrolling when large system font scaling or a short viewport would otherwise hide content.
+
+Weekday labels retain their full Persian names in seven equal-width columns. Compound names break at explicit word boundaries into at most two lines; the weekday header is 40dp high. On the calendar screen only, system font scaling is capped at 1.3x to prevent collisions in this compact grid. This is a layout safeguard, not a global app font-size restriction.
 
 ### Date states
 
@@ -100,7 +102,7 @@ Weekends must not be styled as official holidays. Holiday styling is prohibited 
 - Day selection must not imply that events or reminders exist.
 - Controls need accessible labels and meaningful focus/semantics; touch targets should aim for at least 48dp.
 - Expose today and selected as separate screen-reader states; mark the date-details title as a heading.
-- Allow vertical scrolling when content exceeds the available viewport, including under large font scaling.
+- Allow vertical scrolling when content exceeds the available viewport. The calendar screen caps local font scaling at 1.3x; this cap does not apply globally to other app surfaces.
 - Preserve RTL visual and accessibility reading order; verify actual TalkBack traversal on a device.
 
 ## 7. Theme behavior
@@ -160,10 +162,10 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Add a return-to-today action that restores both today's month and selected date.
 - [x] Verify month navigation at year and verified-range boundaries.
 - [x] Add Persian accessible date descriptions, selected semantics, and 48dp day-cell touch targets.
-- [ ] Dedicated TalkBack traversal-order and touch-behavior audit remains open.
+- [x] Owner-confirmed TalkBack basic operation; no additional TalkBack changes are included in this slice.
 - [x] Day semantics now announce today and selected independently; date-details title is a heading.
 - [x] Main screen allows vertical scrolling when content exceeds the viewport.
-- [ ] Large-font and TalkBack behavior still require physical-device verification.
+- [ ] Verify the revised weekday header and 1.3x calendar font-scale cap on a physical device at normal, large, and maximum system font settings.
 
 ### UI-04 — Appearance preference
 - [x] Add System / Light / Dark selection in a real settings surface.
@@ -190,11 +192,13 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 
 **UI-05 scope note:** Hijri date and official holidays are intentionally omitted until a reliable convention and traceable data source are approved. This acceptance does not imply those features exist.
 
-**UI-06 implementation note (pending device verification)**
+**UI-06 implementation note (large-font layout verification pending)**
 - Static semantics improvements expose today/selected state separately and identify the date-details title as a heading.
 - The main screen can scroll vertically when content no longer fits; ordinary-sized layouts should not need to scroll.
+- Calendar-screen font scaling is capped at 1.3x using a reconstructed `Density` value; other app surfaces are not globally capped.
+- Weekday names remain complete and use explicit two-line display labels where needed; semantic descriptions retain each original full weekday name.
 - Workflow APK metadata reads `versionName` and `versionCode` from `app/build.gradle.kts` rather than a stale literal.
-- No instrumented Compose test or emulator CI was added: the current project has no Android UI test infrastructure, and introducing emulator CI would materially increase workflow cost. Source-level semantics do not prove TalkBack traversal or font-scaling behavior.
+- No instrumented Compose test or emulator CI was added: the current project has no Android UI test infrastructure, and introducing emulator CI would materially increase workflow cost. Source-level layout changes do not prove the visual result across device widths and font settings; the revised weekday header still needs physical-device verification. Basic TalkBack operation has been owner-confirmed.
 
 ### Acceptance gate
 - JVM tests pass.

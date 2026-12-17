@@ -19,14 +19,20 @@ Ruzhan is an Android-first, Persian/Jalali calendar application for the Iranian 
 - Light / Dark / System appearance preference persisted locally.
 - Stable signing identity configured for repeatable debug APK installation and update testing. This is not a Play Store release.
 - Current app version: 0.1.2 (versionCode 3).
-- CI on the current experiment head runs JVM tests, Android lint, stable-signed debug APK build, signature verification, and artifact upload.
+- CI runs JVM tests, Android lint, stable-signed debug APK build, signature verification, and artifact upload. The font-scale cap introduced in the latest attempt had a compile error (`Density.copy()`); the failed Run #43 was not rerun. The current branch fix uses the supported `Density` constructor and is awaiting fresh CI validation.
 
-Latest verified CI run: [Run #39](https://github.com/suremey768-create/Android-app/actions/runs/49935512965), commit `e99f11e9a2b986ac007f49bfa167c9eb20cbca00` — success.
+Most recent successful CI before the font-scale change: [Run #42](https://github.com/suremey768-create/Android-app/actions/runs/49937762060), commit `dc02c4a3ce42a5afaa941cacbb6d6ece61acec9c`. The subsequent [Run #43](https://github.com/suremey768-create/Android-app/actions/runs/49947822335) failed at compilation because `Density.copy()` is unavailable; it was not rerun. A corrected implementation is now included on the experiment branch and will be validated by the next push.
 
 Owner-confirmed physical checks:
 - System / Light / Dark appearance and persistence after app restart.
 - Stable-signed update from 0.1.1 to 0.1.2 without uninstalling; app data and appearance preference persisted.
 - UI-05 selected-date details, Gregorian equivalent, Persian digits / RTL, date updates, small-screen access, and light/dark rendering.
+- Basic TalkBack operation (owner-confirmed).
+
+## Current UI verification
+- Weekday names remain complete and use explicit two-line labels in narrow columns.
+- Calendar content alone caps system font scaling at 1.3x; other screens are not globally capped.
+- The updated weekday layout and large-font behavior still need physical-device verification.
 
 ## Important open decisions
 - Minimum Android version (minSdk 24 remains a provisional build assumption; D-012 is open).

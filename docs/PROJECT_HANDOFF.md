@@ -6,7 +6,7 @@
 ## 1. Repository state
 - Repository: https://github.com/suremey768-create/Android-app
 - Active branch: `experiment/jalali-engine-evaluation`
-- Current branch head: `e99f11e9a2b986ac007f49bfa167c9eb20cbca00`
+- Fetch the live branch head before every change; do not rely on a pinned SHA in this handoff.
 - `main` must remain untouched.
 - Any pull request must remain Draft until separately reviewed and explicitly authorized.
 - GitHub is the canonical source of project files, decisions, and progress.
@@ -33,10 +33,9 @@ The Product Charter and some product decisions remain provisional. Do not silent
 - Stable-signed debug APK workflow and physical in-place update verification.
 - UI-05 date-details flow passed CI and owner-confirmed physical-device checks: Gregorian date, Persian digits/RTL, state updates after date/month changes, small-screen access, and light/dark rendering.
 
-Latest verified CI run:
-- Run #39: https://github.com/suremey768-create/Android-app/actions/runs/49935512965
-- Commit: `e99f11e9a2b986ac007f49bfa167c9eb20cbca00`
-- Result: success (JVM tests, Android lint, stable-signed APK build, signature verification, artifact uploads).
+CI history relevant to the current font-scaling fix:
+- Run #42: https://github.com/suremey768-create/Android-app/actions/runs/49937762060 — success on `dc02c4a3ce42a5afaa941cacbb6d6ece61acec9c`, before the calendar font-scale cap.
+- Run #43: https://github.com/suremey768-create/Android-app/actions/runs/49947822335 — failed because `Density.copy()` is not available in the Compose `Density` API. It was intentionally not rerun. The current change replaces it with the `Density(density, fontScale)` constructor; this commit's new CI run is the validation attempt.
 
 Current app version: 0.1.2 (versionCode 3). The workflow summary now reads both values dynamically from `app/build.gradle.kts`.
 
@@ -49,13 +48,13 @@ Current app version: 0.1.2 (versionCode 3). The workflow summary now reads both 
 - UI-05 visual/functional device verification is accepted; this does not imply full accessibility certification.
 
 ## 5. Immediate next engineering step
-Do not start events, reminders, holiday data, or Hijri support by assumption. The next safe step is physical-device verification of the accessibility fixes already applied:
-1. Enable TalkBack and traverse the full screen in RTL; confirm month navigation, day cells, selected/today state, and date details are announced in a useful order.
-2. Confirm empty calendar cells are not focusable and day cells remain usable.
-3. Increase Android font size/display size and confirm the screen scrolls to expose all content.
-4. Record any defects before declaring UI-06 accepted.
+Do not start events, reminders, holiday data, or Hijri support by assumption. The next safe step is physical-device verification of the revised large-font layout:
+1. Inspect the weekday header at normal font size on a narrow device width; all seven full names must remain readable without overlap or horizontal scrolling.
+2. Increase Android font size through the largest available settings; the calendar-local 1.3x cap and 40dp weekday header should prevent collisions.
+3. Confirm the full screen can still scroll vertically when content exceeds the viewport.
+4. Record visual defects before declaring the large-font portion of UI-06 accepted. TalkBack basic operation has already been owner-confirmed and is not being reopened in this slice.
 
-No instrumented Compose tests or emulator CI were added in this slice: the repository has no existing Android UI test infrastructure, and emulator CI would add recurring workflow cost. Manual TalkBack testing remains essential.
+No instrumented Compose tests or emulator CI were added in this slice: the repository has no existing Android UI test infrastructure, and emulator CI would add recurring workflow cost. A JVM test covers the deterministic weekday-label mapping; physical-device rendering remains necessary.
 
 After that, seek owner approval for the next product slice (likely local event management) and settle its data model and persistence before implementation.
 

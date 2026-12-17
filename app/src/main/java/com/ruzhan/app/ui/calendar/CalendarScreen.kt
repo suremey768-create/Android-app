@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
@@ -69,7 +70,8 @@ fun CalendarScreen(
 
     val currentDensity = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides currentDensity.copy(
+        LocalDensity provides Density(
+            density = currentDensity.density,
             fontScale = currentDensity.fontScale.coerceAtMost(CALENDAR_MAX_FONT_SCALE),
         ),
     ) {
@@ -373,21 +375,38 @@ private val GREGORIAN_MONTH_NAMES_FA = listOf(
     "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر",
 )
 
+internal fun weekdayDisplayLabel(weekday: String): String =
+    when (weekday) {
+        "یکشنبه" -> "یک\nشنبه"
+        "دوشنبه" -> "دو\nشنبه"
+        "سه‌شنبه" -> "سه\nشنبه"
+        "چهارشنبه" -> "چهار\nشنبه"
+        "پنجشنبه" -> "پنج\nشنبه"
+        else -> weekday
+    }
+
 @Composable
 private fun WeekdayHeader() {
-    Row(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         JalaliCalendarCandidate.WEEKDAY_NAMES_FA.forEach { weekday ->
             Box(
-                modifier = Modifier.weight(1f).height(32.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .semantics { contentDescription = weekday },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = weekday,
+                    text = weekdayDisplayLabel(weekday),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
             }
         }

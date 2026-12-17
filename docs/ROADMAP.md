@@ -32,7 +32,8 @@
 - [x] Implement selected-date details and Gregorian equivalent.
 - [x] Add unit tests for engine boundaries, conversion, invalid input, and representative date cases.
 - [x] Verify core calendar screen and date details on a physical Android device.
-- [ ] Complete physical-device accessibility verification, including TalkBack reading order and large-font behavior.
+- [x] Owner-confirmed TalkBack basic operation.
+- [ ] Verify calendar weekday header and 1.3x font-scale behavior on a physical device at normal and large font settings.
 - [x] Improve source semantics for separate today/selected announcements and mark date details as a heading.
 - [x] Allow vertical scrolling when the screen content exceeds the viewport.
 - [ ] Approve and integrate a traceable Iranian holiday/occasion dataset.
