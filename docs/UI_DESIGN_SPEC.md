@@ -1,7 +1,7 @@
 # Ruzhan UI Design Specification
 
 **Status:** Owner-approved design direction; implementation staged.
-**Version:** 1.0
+**Version:** 1.1
 **Date:** 2026-12-17
 
 ## 1. Approved direction
@@ -158,7 +158,7 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Add a return-to-today action that restores both today's month and selected date.
 - [x] Verify month navigation at year and verified-range boundaries.
 - [x] Add Persian accessible date descriptions, selected semantics, and 48dp day-cell touch targets.
-- [ ] Inspect touch behavior and RTL accessibility order on a physical device.
+- [ ] Dedicated TalkBack traversal-order and touch-behavior audit remains open.
 
 ### UI-04 — Appearance preference
 - [x] Add System / Light / Dark selection in a real settings surface.
@@ -166,12 +166,24 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Apply explicit light/dark schemes immediately when the preference changes.
 - [x] Verify persistence after closing and reopening the app, and inspect all three modes on a physical device (owner-confirmed).
 
-### UI-04 implementation notes
+**UI-04 implementation notes**
 - The appearance dialog is reachable from the main calendar header and offers System / Light / Dark.
 - The selected mode is stored in app-private SharedPreferences; no new dependency or network permission is introduced.
 - System mode continues to follow Android system appearance. Light and Dark explicitly override it.
 - Owner-confirmed physical-device verification: all three modes render correctly, and the selected preference survives closing and reopening the app.
 - UI-04 is accepted.
+
+### UI-05 — Selected-date details
+- [x] Add a date-details section for the selected date (or today when no other date is selected).
+- [x] Show the weekday in Persian.
+- [x] Show the equivalent Gregorian date using Persian month names and Persian numerals.
+- [x] Reuse the shared Jalali/Gregorian conversion core; do not duplicate conversion arithmetic in UI.
+- [x] Add tests for Nowruz 1404, the final day of leap year 1403, representative JDN preservation, and invalid input.
+- [x] CI passed for commit `e99f11e9a2b986ac007f49bfa167c9eb20cbca00`: JVM tests, Android lint, stable-signed APK build, signature verification, and artifact upload.
+- [x] Owner-confirmed physical-device verification: Gregorian equivalent, Persian digits and RTL, detail updates after date/month changes, small-screen access, and light/dark rendering.
+- [x] UI-05 accepted.
+
+**UI-05 scope note:** Hijri date and official holidays are intentionally omitted until a reliable convention and traceable data source are approved. This acceptance does not imply those features exist.
 
 ### Acceptance gate
 - JVM tests pass.

@@ -1,57 +1,58 @@
 # Ruzhan Roadmap
 
-**Status:** Provisional — sequence may change after technical spikes.
+**Last updated:** 2026-12-17  
+**Status:** Working roadmap; product scope and unresolved decisions remain subject to owner approval.
 
 ## Phase 0 — Product and technical foundation
-- [x] Create project workspace.
-- [x] Draft product charter, decision register, risk register, and roadmap.
-- [x] Record initial architecture directions.
-- [x] Record Iran-first launch market decision.
-- [x] Add Jalali engine evaluation ADR.
-- [ ] Owner review and approval of the charter.
-- [ ] Resolve remaining high-impact open product questions.
+- [x] Create project workspace and core project documents.
+- [x] Record Iran-first, Android-first, and Jalali-first direction.
+- [ ] Owner review and approval of the complete Product Charter.
+- [ ] Resolve remaining high-impact product questions.
 
-**Exit gate:** MVP scope, date-data policy, and cloud build workflow are approved.
+**Exit gate:** MVP scope, data policy, and distribution assumptions are explicitly approved.
 
-## Phase 1 — Feasibility spikes
-- [x] Build a minimal Android app in the selected cloud workflow.
-- [x] Produce a repeatable debug APK artifact.
-- [x] Inspect the pure Kotlin MIT-derived candidate and preserve its license notice.
-- [x] Compare the candidate with ICU4J 79.1 for every supported civil day.
-- [x] Compare against the 293-year University of Tehran leap-year/Nowruz table.
+## Phase 1 — Feasibility and calendar engine
+- [x] Establish repeatable cloud Android build and CI workflow.
+- [x] Produce stable-signed debug APK artifacts.
+- [x] Verify repeat installation and in-place update on a physical device.
+- [x] Evaluate the pure Kotlin Jalali candidate and preserve its MIT license notice.
+- [x] Compare the candidate against ICU4J 79.1 over the supported civil-day range.
+- [x] Compare against the 293-year University of Tehran reference table.
 - [x] Define and enforce the supported engine range (1178–3000 AP).
-- [ ] Verify real-device notifications, permission denial, reboot/rescheduling, and time-zone changes.
-- [ ] Review exact-alarm permission and target distribution policy before choosing reminder strategy.
+- [ ] Verify notification behavior, permission denial, reboot/rescheduling, and time-zone changes when reminder scope is approved.
 - [ ] Select minimum Android version based on reach and compatibility evidence.
 
-**Exit gate:** A reproducible cloud build exists; the Jalali engine is selected within its documented range; remaining reminder/device constraints are documented.
+**Exit gate:** Reproducible CI build and a bounded, independently cross-checked Jalali engine. Calendar-engine work is accepted with constraints under ADR-003.
 
-## Phase 2 — Calendar foundation
-- [ ] Integrate the selected Jalali engine behind a stable domain API.
-- [ ] Implement Jalali/Gregorian conversion and month navigation in the app.
-- [ ] Add month-boundary, weekday-grid, and Nowruz UI tests.
-- [ ] Integrate the selected Hijri method, if approved.
-- [ ] Add versioned holiday/occasion data from a traceable source.
-- [ ] Add automated tests and CI checks.
+## Phase 2 — Calendar foundation and core experience
+- [x] Integrate the selected Jalali engine behind the calendar core API.
+- [x] Implement Jalali-to-Gregorian conversion using the shared JDN model.
+- [x] Implement Jalali month grid and month navigation.
+- [x] Implement day selection, today state, and return-to-today behavior.
+- [x] Implement selected-date details and Gregorian equivalent.
+- [x] Add unit tests for engine boundaries, conversion, invalid input, and representative date cases.
+- [x] Verify core calendar screen and date details on a physical Android device.
+- [ ] Complete a dedicated accessibility review, including TalkBack reading order and touch behavior.
+- [ ] Approve and integrate a traceable Iranian holiday/occasion dataset.
+- [ ] Decide whether a Hijri method belongs in MVP and approve its source/convention.
 
-**Exit gate:** Date calculations and calendar data are traceable, bounded, and work offline.
+**Exit gate:** The Jalali month and date-detail experience works offline, has bounded date calculations, and passes automated and physical-device checks. Holiday and Hijri data remain excluded until their sources and policies are approved.
 
-## Phase 3 — MVP experience
-- [ ] Month view and day details.
+## Phase 3 — MVP personal calendar
+- [ ] Approve event data model and local persistence/migration strategy.
 - [ ] Event create/edit/delete.
-- [ ] Local persistence and migrations.
-- [ ] Reminders and notification permission handling.
-- [ ] Persian RTL, digits, accessibility, and localization checks.
-- [ ] Basic weekly view only if it does not threaten core quality.
+- [ ] Define and implement reminders and notification permission handling.
+- [ ] Persian RTL, digits, accessibility, and localization review across all MVP flows.
+- [ ] End-to-end user-task tests on representative physical devices.
 
-**Exit gate:** End-to-end user tasks pass on real devices.
+**Exit gate:** Core personal-calendar tasks work reliably offline on supported devices.
 
 ## Phase 4 — Release candidate
 - [ ] Security and privacy review.
 - [ ] Performance and battery checks.
-- [ ] Compatibility testing.
+- [ ] Compatibility testing and supported Android version decision.
 - [ ] Closed user test and defect triage.
-- [ ] Store/distribution requirements and release signing.
+- [ ] Distribution requirements, release signing, and release process.
 - [ ] Release notes and support process.
 
 ## Post-MVP candidates
@@ -61,3 +62,8 @@
 - Additional locales and calendar conventions.
 - Premium customization and monetization.
 - Optional AI assistance that never controls date correctness.
+
+## Guardrails
+- Do not invent holidays, Hijri dates, or event data.
+- Do not mark open decisions as settled without owner approval.
+- Keep work on the experiment branch; do not modify `main`, merge, or release without explicit authorization.
