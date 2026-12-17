@@ -81,10 +81,10 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
 
-    // Isolated Room/KSP compatibility spike; not yet used by product features.
+    // Room persistence for local calendar events.
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.icu4j)
 
     testImplementation(libs.junit)
-    testImplementation(libs.icu4j)
 }

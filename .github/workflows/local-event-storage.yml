@@ -1,0 +1,95 @@
+# Focused validation for the local event persistence slice.
+# No APK distribution, signing secrets, or repository write permissions.
+name: Local Event Storage Validation
+
+on:
+  push:
+    branches:
+      - feature/local-event-storage
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-event-storage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Room codegen, JVM tests, and Android lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle 9.9.4
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 9.9.4
+          cache-provider: basic
+
+      - name: Bootstrap Gradle wrapper JAR (if missing) and verify checksum
+        run: |
+          set -euo pipefail
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            BOOTSTRAP_DIR="$(mktemp -d)"
+            echo 'rootProject.name = "wrapper-bootstrap"' > "$BOOTSTRAP_DIR/settings.gradle.kts"
+            (
+              cd "$BOOTSTRAP_DIR"
+              gradle wrapper --gradle-version 9.9.4 --distribution-type bin
+            )
+            cp "$BOOTSTRAP_DIR/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
+          fi
+          EXPECTED_WRAPPER_SHA256="621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+          ACTUAL_WRAPPER_SHA256="$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')"
+          test "$ACTUAL_WRAPPER_SHA256" = "$EXPECTED_WRAPPER_SHA256"
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Verify wrapper and Gradle distribution checksum
+        run: ./gradlew --version
+
+      - name: Install Android SDK platform 37.1
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          if [ ! -f "$SDK_ROOT/platforms/android-37.1/android.jar" ]; then
+            yes | "$SDKMANAGER" "platforms;android-37.1"
+          fi
+          test -s "$SDK_ROOT/platforms/android-37.1/android.jar"
+
+      - name: Generate Room code, run JVM tests, and lint
+        run: |
+          ./gradlew --stacktrace \
+            :app:compileDebugKotlin \
+            :app:testDebugUnitTest \
+            :app:lintDebug
+
+      - name: Verify Room schema export
+        run: test -s app/schemas/1.json
+
+      - name: Upload generated Room schema
+        uses: actions/upload-artifact@v7
+        with:
+          name: ruzhan-room-schema-v1
+          path: app/schemas/1.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload JVM test results
+        uses: actions/upload-artifact@v7
+        with:
+          name: local-event-storage-test-results
+          path: app/build/test-results/**/*.xml
+          if-no-files-found: error
+          retention-days: 30

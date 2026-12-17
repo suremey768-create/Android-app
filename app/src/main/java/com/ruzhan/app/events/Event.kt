@@ -1,0 +1,41 @@
+package com.ruzhan.app.events
+
+enum class EventType { ALL_DAY, TIMED }
+
+data class EventDraft(
+    val title: String,
+    val description: String? = null,
+    val dateJdn: Int,
+    val type: EventType,
+    val startMinute: Int? = null,
+    val endMinute: Int? = null,
+)
+
+data class CalendarEvent(
+    val id: String,
+    val title: String,
+    val description: String?,
+    val dateJdn: Int,
+    val type: EventType,
+    val startMinute: Int?,
+    val endMinute: Int?,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+enum class EventValidationError {
+    EMPTY_TITLE, TITLE_TOO_LONG, DESCRIPTION_TOO_LONG, DATE_OUT_OF_RANGE,
+    ALL_DAY_HAS_TIME, TIMED_START_REQUIRED, START_TIME_OUT_OF_RANGE,
+    END_TIME_OUT_OF_RANGE, END_NOT_AFTER_START,
+}
+
+sealed interface EventValidationResult {
+    data class Valid(val normalized: EventDraft) : EventValidationResult
+    data class Invalid(val error: EventValidationError) : EventValidationResult
+}
+
+sealed interface EventWriteResult {
+    data class Saved(val event: CalendarEvent) : EventWriteResult
+    data class Rejected(val error: EventValidationError) : EventWriteResult
+    data object NotFound : EventWriteResult
+}
