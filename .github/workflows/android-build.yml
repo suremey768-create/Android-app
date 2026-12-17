@@ -167,13 +167,18 @@ jobs:
             echo "## Ruzhan stable-signed debug build"
             echo ""
             echo "- Gradle: $GRADLE_VERSION"
-            echo "- Application ID: com.ruzhan.app"
           VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
           VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n 1)"
           if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
             echo "::error::Could not read versionName/versionCode from app/build.gradle.kts"
             exit 1
           fi
+          {
+            echo "## Ruzhan stable-signed debug build"
+            echo ""
+            echo "- Gradle: $GRADLE_VERSION"
+            echo "- Application ID: com.ruzhan.app"
+            echo "- Version: $VERSION_NAME (versionCode $VERSION_CODE)"
             echo "- APK size: $APK_SIZE bytes"
             echo "- APK SHA-256: $APK_SHA256"
             echo "- Signing certificate SHA-256: 108EB31AD428207C0D0F94C6090EE9A9DD246523A59C176A10A84B41DEE2DD84"
