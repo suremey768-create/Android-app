@@ -38,23 +38,24 @@ Latest verified CI run:
 - Commit: `e99f11e9a2b986ac007f49bfa167c9eb20cbca00`
 - Result: success (JVM tests, Android lint, stable-signed APK build, signature verification, artifact uploads).
 
-Current app version: 0.1.2 (versionCode 3).
+Current app version: 0.1.2 (versionCode 3). The workflow summary now reads both values dynamically from `app/build.gradle.kts`.
 
 ## 4. Key constraints and open decisions
 - D-012: minimum Android version is open; minSdk 24 is a provisional build assumption.
 - D-013: Hijri convention/source is open.
 - D-014: authoritative Iranian holiday/occasion data source is open.
 - D-019: reminder scheduling policy is proposed and requires product/distribution review.
-- UI-03 accessibility reading order and touch behavior still require a dedicated TalkBack/device accessibility review.
+- UI-06 source-level fixes expose today/selected semantics separately, mark date details as a heading, and permit vertical scrolling for constrained viewports. Actual TalkBack traversal and large-font behavior still require device verification.
 - UI-05 visual/functional device verification is accepted; this does not imply full accessibility certification.
 
 ## 5. Immediate next engineering step
-Do not start events, reminders, holiday data, or Hijri support by assumption. The next safe step is a focused accessibility audit of the existing calendar screen:
-1. Inspect Compose semantics and content descriptions for month navigation, day cells, selected/today state, and date details.
-2. Check TalkBack traversal order in RTL and verify that empty calendar cells are not focusable.
-3. Check touch targets and announce selected-date changes meaningfully.
-4. Add automated semantics tests where practical.
-5. Record findings and propose a bounded fix set before changing implementation.
+Do not start events, reminders, holiday data, or Hijri support by assumption. The next safe step is physical-device verification of the accessibility fixes already applied:
+1. Enable TalkBack and traverse the full screen in RTL; confirm month navigation, day cells, selected/today state, and date details are announced in a useful order.
+2. Confirm empty calendar cells are not focusable and day cells remain usable.
+3. Increase Android font size/display size and confirm the screen scrolls to expose all content.
+4. Record any defects before declaring UI-06 accepted.
+
+No instrumented Compose tests or emulator CI were added in this slice: the repository has no existing Android UI test infrastructure, and emulator CI would add recurring workflow cost. Manual TalkBack testing remains essential.
 
 After that, seek owner approval for the next product slice (likely local event management) and settle its data model and persistence before implementation.
 

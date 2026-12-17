@@ -78,7 +78,7 @@ Reading order in RTL:
 5. A stable six-row, seven-column month grid (42 cells), aligned with the engine's 0=Saturday … 6=Friday convention.
 6. A restrained bottom support area only when it contains a real action or useful information; do not add decorative filler.
 
-The grid should use balanced spacing and touch targets. Each day cell should be large enough for reliable touch interaction on common phone widths. The layout must avoid horizontal scrolling and must not create page-level scrolling during ordinary month navigation on supported phone sizes.
+The grid should use balanced spacing and touch targets. Each day cell should be large enough for reliable touch interaction on common phone widths. The layout must avoid horizontal scrolling. It should remain non-scrollable when content fits, but allow vertical scrolling when large system font scaling or a short viewport would otherwise hide content.
 
 ### Date states
 
@@ -99,7 +99,9 @@ Weekends must not be styled as official holidays. Holiday styling is prohibited 
 - Changing the month must not change the device date or time zone.
 - Day selection must not imply that events or reminders exist.
 - Controls need accessible labels and meaningful focus/semantics; touch targets should aim for at least 48dp.
-- Preserve RTL visual and accessibility reading order.
+- Expose today and selected as separate screen-reader states; mark the date-details title as a heading.
+- Allow vertical scrolling when content exceeds the available viewport, including under large font scaling.
+- Preserve RTL visual and accessibility reading order; verify actual TalkBack traversal on a device.
 
 ## 7. Theme behavior
 
@@ -159,6 +161,9 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] Verify month navigation at year and verified-range boundaries.
 - [x] Add Persian accessible date descriptions, selected semantics, and 48dp day-cell touch targets.
 - [ ] Dedicated TalkBack traversal-order and touch-behavior audit remains open.
+- [x] Day semantics now announce today and selected independently; date-details title is a heading.
+- [x] Main screen allows vertical scrolling when content exceeds the viewport.
+- [ ] Large-font and TalkBack behavior still require physical-device verification.
 
 ### UI-04 — Appearance preference
 - [x] Add System / Light / Dark selection in a real settings surface.
@@ -184,6 +189,12 @@ Do not add fake sample events or nonfunctional bottom-navigation items to make t
 - [x] UI-05 accepted.
 
 **UI-05 scope note:** Hijri date and official holidays are intentionally omitted until a reliable convention and traceable data source are approved. This acceptance does not imply those features exist.
+
+**UI-06 implementation note (pending device verification)**
+- Static semantics improvements expose today/selected state separately and identify the date-details title as a heading.
+- The main screen can scroll vertically when content no longer fits; ordinary-sized layouts should not need to scroll.
+- Workflow APK metadata reads `versionName` and `versionCode` from `app/build.gradle.kts` rather than a stale literal.
+- No instrumented Compose test or emulator CI was added: the current project has no Android UI test infrastructure, and introducing emulator CI would materially increase workflow cost. Source-level semantics do not prove TalkBack traversal or font-scaling behavior.
 
 ### Acceptance gate
 - JVM tests pass.

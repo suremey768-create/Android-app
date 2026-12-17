@@ -32,7 +32,9 @@
 - [x] Implement selected-date details and Gregorian equivalent.
 - [x] Add unit tests for engine boundaries, conversion, invalid input, and representative date cases.
 - [x] Verify core calendar screen and date details on a physical Android device.
-- [ ] Complete a dedicated accessibility review, including TalkBack reading order and touch behavior.
+- [ ] Complete physical-device accessibility verification, including TalkBack reading order and large-font behavior.
+- [x] Improve source semantics for separate today/selected announcements and mark date details as a heading.
+- [x] Allow vertical scrolling when the screen content exceeds the viewport.
 - [ ] Approve and integrate a traceable Iranian holiday/occasion dataset.
 - [ ] Decide whether a Hijri method belongs in MVP and approve its source/convention.
 

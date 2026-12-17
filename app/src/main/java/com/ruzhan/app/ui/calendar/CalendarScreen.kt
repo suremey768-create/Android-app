@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -29,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,7 +65,10 @@ fun CalendarScreen(
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AppHeader(onOpenAppearance = { showAppearanceDialog = true })
@@ -321,6 +328,7 @@ private fun DateDetails(date: JalaliDate) {
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
             DateDetailRow(label = "روز هفته", value = weekday)
             DateDetailRow(label = "معادل میلادی", value = gregorianLabel)
@@ -406,6 +414,12 @@ private fun MonthDays(
                                 .semantics {
                                     contentDescription = accessibleDate
                                     selected = isSelected
+                                    stateDescription = when {
+                                        isToday && isSelected -> "امروز و انتخاب‌شده"
+                                        isToday -> "امروز"
+                                        isSelected -> "انتخاب‌شده"
+                                        else -> ""
+                                    }
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
