@@ -203,7 +203,6 @@ private fun CalendarCard(
     onReturnToToday: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    eventRepository: LocalEventRepository,
 ) {
     val previousMonth = grid.month.shiftedBy(-1)
     val nextMonth = grid.month.shiftedBy(1)
