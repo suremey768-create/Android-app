@@ -171,3 +171,12 @@ These are blockers, not details to guess during coding:
 8. **Batch H:** combined regression, physical-device verification, and release-candidate APK.
 
 Do not begin a later batch while an earlier batch's exit gate is failing.
+
+## Implementation progress — Batch C
+
+- Event management screen is implemented and reachable from the calendar header.
+- Event list supports title search, category filtering, and an inclusive Jalali date range.
+- Events can be edited (including Jalali date and category) or deleted with confirmation.
+- Calendar event creation/editing now supports category assignment; unassigned events remain supported.
+- Invalid date-range input produces no results rather than silently dropping the filter.
+- Automated validation is pending for the latest Batch C commit. Physical-device testing remains deferred until the complete pre-release package.
