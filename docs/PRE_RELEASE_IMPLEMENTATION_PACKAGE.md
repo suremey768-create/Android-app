@@ -192,5 +192,18 @@ Do not begin a later batch while an earlier batch's exit gate is failing.
 - Weekly recurrence: users may select one or multiple weekdays; Jalali weekday indices are Saturday=0 through Friday=6.
 - Yearly recurrence: invalid Jalali month/day combinations are skipped for that year without clamping; the original month/day remains the series anchor.
 - Monthly recurrence retains the previously approved skip-without-clamping behavior.
+- Editing/deleting a recurring event must offer two scopes: this occurrence only, or the entire series.
+- A one-occurrence edit/delete must be stored as a series exception; it must not mutate the recurrence rule or sibling occurrences.
 - Recurrence must use the shared Jalali calendar core and bounded date windows. Generated occurrences are virtual; do not materialize an unbounded set of copied event rows.
 - Batch D automated exit gate: both workflows passed on commit `574115a135f615b55c60d66982fcdbd5f088b105` (Local Event Storage Validation run `50334805772`; Android Debug Build run `50334805535`). Physical-device verification remains deferred to Batch H.
+
+
+## Decision update — recurring occurrence operations
+
+- Approved scope choices for editing/deleting a recurring event:
+  1. This occurrence only.
+  2. Entire series.
+- The occurrence-only path must preserve the series rule and all sibling occurrences. Store a durable exception keyed by the series ID and the original occurrence JDN.
+- Deleting one occurrence creates a cancellation exception; editing one occurrence creates an override exception containing the edited event values. Do not silently convert an override into a new unrelated event.
+- Deleting the entire series removes its recurrence rule and its exception records transactionally. Preserve unrelated standalone events.
+- Series-level edits must define how already-recorded exceptions are handled; default safe behavior is to retain exceptions by original occurrence JDN unless the user explicitly chooses to reset them.
