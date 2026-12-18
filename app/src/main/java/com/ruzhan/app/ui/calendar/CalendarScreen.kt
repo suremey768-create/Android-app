@@ -125,6 +125,7 @@ fun CalendarScreen(
             CalendarCard(
                 grid = grid,
                 today = today,
+                holidayRepository = holidayRepository,
                 selectedDate = selectedDate,
                 onSelectDay = { selectedDate = JalaliDate(visibleMonth.year, visibleMonth.month, it) },
                 onPrevious = {
@@ -319,6 +320,7 @@ private fun AppearanceOption(
 private fun CalendarCard(
     grid: JalaliMonthGrid,
     today: JalaliDate,
+    holidayRepository: HolidayRepository,
     selectedDate: JalaliDate?,
     onSelectDay: (Int) -> Unit,
     onPrevious: () -> Unit,
