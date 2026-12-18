@@ -105,32 +105,21 @@ object EventReminderScheduler {
         }.sortedBy { it.triggerAtMillis }.take(MAX_PENDING_ALARMS)
 
         val manager = app.getSystemService(AlarmManager::class.java)
-        val previousKeys = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getStringSet(SCHEDULED_KEYS, emptySet()).orEmpty().toSet()
-        val scheduled = linkedSetOf<String>()
-        try {
-            planned.forEach { item ->
+        val preferencesStore = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previousKeys = preferencesStore.getStringSet(SCHEDULED_KEYS, emptySet()).orEmpty().toSet()
+        val scheduled = ReminderScheduleReplacement.replace(
+            previousKeys = previousKeys,
+            items = planned,
+            keyOf = { item -> "${item.key}:${item.triggerAtMillis}" },
+            schedule = { item, generationKey ->
                 // Include the trigger in the PendingIntent identity. A changed reminder
-                // can therefore be installed before its previous alarm is cancelled.
-                val generationKey = "${item.key}:${item.triggerAtMillis}"
+                // can be installed before its previous alarm is cancelled.
                 val pending = alarmPendingIntent(app, generationKey, item.title, item.dateJdn)
                 manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.triggerAtMillis, pending)
-                scheduled += generationKey
-            }
-        } catch (failure: Exception) {
-            // Keep the previous schedule intact if any part of the replacement fails.
-            (scheduled - previousKeys).forEach { key ->
-                manager.cancel(alarmPendingIntent(app, key, "", 0))
-            }
-            throw failure
-        }
-
-        // Only retire old alarms after every replacement alarm has been accepted.
-        (previousKeys - scheduled).forEach { key ->
-            manager.cancel(alarmPendingIntent(app, key, "", 0))
-        }
-        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putStringSet(SCHEDULED_KEYS, scheduled).apply()
+            },
+            cancel = { key -> manager.cancel(alarmPendingIntent(app, key, "", 0)) },
+        )
+        preferencesStore.edit().putStringSet(SCHEDULED_KEYS, scheduled).apply()
     }
 
     /**
