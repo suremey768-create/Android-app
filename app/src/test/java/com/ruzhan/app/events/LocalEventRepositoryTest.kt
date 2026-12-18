@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -151,6 +152,12 @@ class LocalEventRepositoryTest {
         val a = (repo.create(draft()) as EventWriteResult.Saved).event
         val b = (repo.create(draft()) as EventWriteResult.Saved).event
         assertNotEquals(a.id, b.id)
+    }
+
+    @Test fun searchNormalizesArabicYehAndPersianHalfSpace() = runBlocking {
+        val saved = (repo.create(draft("يادداشت‌کاری")) as EventWriteResult.Saved).event
+        val results = repo.observeFiltered("یادداشت کاری", null, null, null).first()
+        assertEquals(listOf(saved.id), results.map { it.id })
     }
 
     @Test fun storageFailureFallbackPropagatesCoroutineCancellation() = runBlocking {
