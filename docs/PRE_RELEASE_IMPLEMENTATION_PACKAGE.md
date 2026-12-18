@@ -206,4 +206,12 @@ Do not begin a later batch while an earlier batch's exit gate is failing.
 - The occurrence-only path must preserve the series rule and all sibling occurrences. Store a durable exception keyed by the series ID and the original occurrence JDN.
 - Deleting one occurrence creates a cancellation exception; editing one occurrence creates an override exception containing the edited event values. Do not silently convert an override into a new unrelated event.
 - Deleting the entire series removes its recurrence rule and its exception records transactionally. Preserve unrelated standalone events.
-- Series-level edits must define how already-recorded exceptions are handled; default safe behavior is to retain exceptions by original occurrence JDN unless the user explicitly chooses to reset them.
+- A series-level edit applies to all occurrences: past, current, and future. Preserve the original occurrence JDN anchors for exceptions.
+- Series-level edits retain already-recorded exceptions by default; only reset them when the user explicitly requests an exception reset.
+
+
+## Decision update — scope of series-wide edits
+
+- Approved: editing the entire recurring series applies to all occurrences, including past, current, and future.
+- Existing one-occurrence exceptions remain attached to their original occurrence JDN and are preserved by default.
+- Exception reset is a separate explicit user choice; it must never happen implicitly during a series-wide edit.
