@@ -47,8 +47,9 @@ Prepare one coherent pre-release build for another physical-device test. Preserv
 
 **Exit gate:** CI build and tests pass; no regression to event CRUD.
 
-### Stage B — Navigation, categories, and search
-- Add a clear today action that is available after month navigation.
+### Stage B — Categories and search (today navigation already exists)
+- The current `CalendarScreen.kt` already derives `showReturnToToday` and passes `onReturnToToday` to `DateSummary`; this capability is present and should be regression-tested rather than rebuilt.
+- Add category model/table with stable IDs, display name, color token/value, and default category behavior.
 - Add a category table/model with stable IDs, display name, color token/value, and default category behavior.
 - Add explicit Room migration(s), exported schema, and migration tests. Preserve every existing event and assign it a safe default category.
 - Add repository search by normalized title; keep it local/offline and avoid logging query/event content.
