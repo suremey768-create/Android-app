@@ -71,6 +71,32 @@ class RecurrenceCalculatorTest {
     }
 
     @Test
+    fun occurrenceCountUsesOriginalSeriesOrdinalForFarFutureWindows() {
+        val start = jdn(1400, 1, 1)
+        val lastAllowed = start + 499_999
+        val actual = RecurrenceCalculator.occurrencesBetween(
+            start,
+            RecurrenceRule(RecurrenceFrequency.DAILY, occurrenceCount = 500_000),
+            lastAllowed,
+            lastAllowed + 10,
+        )
+        assertEquals(listOf(lastAllowed), actual)
+    }
+
+    @Test
+    fun occurrenceCountExcludesWindowAfterSeriesLimit() {
+        val start = jdn(1400, 1, 1)
+        val firstExcluded = start + 500_000
+        val actual = RecurrenceCalculator.occurrencesBetween(
+            start,
+            RecurrenceRule(RecurrenceFrequency.DAILY, occurrenceCount = 500_000),
+            firstExcluded,
+            firstExcluded + 10,
+        )
+        assertEquals(emptyList<Int>(), actual)
+    }
+
+    @Test
     fun rejectsInvalidWeeklySelectionAndUnboundedOutput() {
         val start = jdn(1405, 1, 1)
         assertThrows(IllegalArgumentException::class.java) {
