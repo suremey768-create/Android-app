@@ -10,12 +10,6 @@ import java.net.URI
 
 @Dao
 interface HolidayDao {
-    @Query("SELECT * FROM holidays WHERE date_jdn BETWEEN :fromJdn AND :throughJdn ORDER BY date_jdn, title")
-    suspend fun getBetween(fromJdn: Int, throughJdn: Int): List<HolidayEntity>
-
-    @Query("SELECT * FROM holidays WHERE date_jdn = :dateJdn ORDER BY title")
-    suspend fun getForDate(dateJdn: Int): List<HolidayEntity>
-
     @Query("""
         SELECT h.* FROM holidays AS h
         INNER JOIN holiday_datasets AS d ON d.dataset_id = h.dataset_id
