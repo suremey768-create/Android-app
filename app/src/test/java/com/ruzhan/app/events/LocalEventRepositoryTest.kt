@@ -1,6 +1,7 @@
 package com.ruzhan.app.events
 import com.ruzhan.app.data.local.EventDao
 import com.ruzhan.app.data.local.EventEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,5 +151,27 @@ class LocalEventRepositoryTest {
         val a = (repo.create(draft()) as EventWriteResult.Saved).event
         val b = (repo.create(draft()) as EventWriteResult.Saved).event
         assertNotEquals(a.id, b.id)
+    }
+
+    @Test fun storageFailureFallbackPropagatesCoroutineCancellation() = runBlocking {
+        val cancellation = CancellationException("test cancellation")
+        val thrown = try {
+            withStorageFailureFallback(
+                onFailure = { "storage fallback" },
+                operation = { throw cancellation },
+            )
+            null
+        } catch (error: CancellationException) {
+            error
+        }
+        assertSame(cancellation, thrown)
+    }
+
+    @Test fun storageFailureFallbackConvertsOrdinaryStorageErrors() = runBlocking {
+        val result = withStorageFailureFallback(
+            onFailure = { "storage fallback" },
+            operation = { throw IllegalStateException("database unavailable") },
+        )
+        assertEquals("storage fallback", result)
     }
 }
