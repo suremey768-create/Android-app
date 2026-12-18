@@ -150,7 +150,7 @@ class RuzhanDatabaseMigrationTest {
                 sourceName = "مرکز تقویم مؤسسه ژئوفیزیک دانشگاه تهران",
                 sourceDocumentUrl = "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf",
                 retrievedAtEpochMillis = 1L,
-                sourceSha256 = null,
+                sourceSha256 = "a".repeat(64),
                 verificationStatus = "CONTENT_REVIEWED",
                 rightsReviewStatus = "PENDING",
             )
@@ -168,6 +168,48 @@ class RuzhanDatabaseMigrationTest {
 
             dao.replaceDataset(dataset.copy(rightsReviewStatus = "CLEARED"), listOf(holiday))
             assertEquals(listOf(holiday), dao.observeApprovedForDate(holiday.dateJdn).first())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun holidayDatasetRequiresApprovedSourceAndVerifiableProvenance() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.holidayDao()
+            val valid = HolidayDatasetEntity(
+                datasetId = "validated-1405",
+                jalaliYear = 1405,
+                sourceName = "مرکز تقویم مؤسسه ژئوفیزیک دانشگاه تهران",
+                sourceDocumentUrl = "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf",
+                retrievedAtEpochMillis = 1L,
+                sourceSha256 = "b".repeat(64),
+                verificationStatus = "CONTENT_REVIEWED",
+                rightsReviewStatus = "PENDING",
+            )
+
+            val invalidDatasets = listOf(
+                valid.copy(sourceDocumentUrl = "https://calendar.ut.ac.ir.attacker.example/calendar.pdf"),
+                valid.copy(sourceDocumentUrl = "https://user@calendar.ut.ac.ir/calendar.pdf"),
+                valid.copy(sourceSha256 = "not-a-sha256"),
+                valid.copy(sourceSha256 = null),
+                valid.copy(retrievedAtEpochMillis = 0L),
+            )
+            invalidDatasets.forEachIndexed { index, dataset ->
+                var rejected = false
+                try {
+                    dao.replaceDataset(dataset.copy(datasetId = "invalid-$index"), emptyList())
+                } catch (_: IllegalArgumentException) {
+                    rejected = true
+                }
+                assertTrue("Invalid dataset $index should be rejected", rejected)
+            }
+
+            dao.replaceDataset(valid, emptyList())
+            assertEquals(valid, dao.getDataset(valid.datasetId))
         } finally {
             database.close()
         }
