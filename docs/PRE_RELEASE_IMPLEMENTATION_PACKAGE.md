@@ -102,7 +102,7 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 3. Use the shared Jalali calendar core and JDN; never duplicate Jalali arithmetic in repository/UI code.
 4. Bound occurrence expansion to a requested visible/query date range.
 5. Preserve the approved monthly skip rule.
-6. Define yearly invalid-day behavior before implementation (for example, Esfand 30 in a non-leap year).
+6. Yearly invalid-day behavior is approved: skip the invalid year without clamping; preserve the original month/day.
 7. Ensure editing/deleting one occurrence versus the whole series is explicit and transaction-safe.
 
 **Exit gate:** Deterministic domain tests for leap years, month lengths, Nowruz/year boundaries, unsupported 1178–3000 AP engine bounds, interval rules, exceptions, and single-occurrence versus series edits.
@@ -138,8 +138,8 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 
 These are blockers, not details to guess during coding:
 
-1. **Weekly recurrence:** one weekday or multiple selected weekdays?
-2. **Yearly invalid date:** what happens to Esfand 30 in a non-leap year (skip or another explicit rule)?
+1. **Weekly recurrence:** APPROVED — one or multiple selected weekdays.
+2. **Yearly invalid date:** APPROVED — skip Esfand 30 in non-leap years; preserve the original month/day.
 3. **Reminder offsets:** which choices are offered (for example 5 min, 15 min, 1 hour, 1 day), and what is the default?
 4. **All-day reminders:** what local time should an all-day reminder use, and should it be configurable?
 5. **Reminder precision:** is approximate delivery acceptable, or is exact delivery a must-have despite permission/OEM limitations?
