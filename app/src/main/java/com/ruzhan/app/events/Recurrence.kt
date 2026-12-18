@@ -54,12 +54,15 @@ object RecurrenceCalculator {
         val scanEnd = minOf(rangeEndJdn, rule.endDateJdn ?: rangeEndJdn)
         if (scanEnd < startDateJdn || rangeStartJdn > scanEnd) return emptyList()
 
+        // Count occurrences before the requested window without walking every historical
+        // day. This matters for old daily/weekly series with an occurrence-count limit.
+        val firstRequested = maxOf(startDateJdn, rangeStartJdn)
+        var matchedCount = if (rule.occurrenceCount == null) 0 else
+            countOccurrencesBefore(startDateJdn, firstWeekStart, start, rule, minOf(firstRequested, scanEnd + 1))
+        if (rule.occurrenceCount != null && matchedCount >= rule.occurrenceCount) return emptyList()
+
         val result = ArrayList<Int>()
-        var matchedCount = 0
-        // Without a count limit, occurrences before the requested window cannot affect
-        // the result. Start at the window boundary to avoid scanning years of history.
-        var jdn = if (rule.occurrenceCount == null) maxOf(startDateJdn, rangeStartJdn)
-            else startDateJdn
+        var jdn = firstRequested
         while (jdn <= scanEnd) {
             val date = JalaliCalendarCandidate.fromJdn(jdn.toLong())
             val matches = when (rule.frequency) {
@@ -81,16 +84,66 @@ object RecurrenceCalculator {
             if (matches) {
                 matchedCount++
                 if (rule.occurrenceCount != null && matchedCount > rule.occurrenceCount) break
-                if (jdn >= rangeStartJdn) {
-                    if (result.size == maxOccurrences) {
-                        throw IllegalArgumentException("occurrence window exceeds limit $maxOccurrences")
-                    }
-                    result += jdn
+                if (result.size == maxOccurrences) {
+                    throw IllegalArgumentException("occurrence window exceeds limit $maxOccurrences")
                 }
+                result += jdn
             }
             if (jdn == scanEnd) break
             jdn++
         }
         return result
+    }
+
+    private fun countOccurrencesBefore(
+        startDateJdn: Int,
+        firstWeekStartJdn: Int,
+        start: JalaliCalendarCandidate,
+        rule: RecurrenceRule,
+        exclusiveEndJdn: Int,
+    ): Int {
+        if (exclusiveEndJdn <= startDateJdn) return 0
+        val lastIncludedJdn = exclusiveEndJdn - 1
+        return when (rule.frequency) {
+            RecurrenceFrequency.DAILY ->
+                ((lastIncludedJdn - startDateJdn) / rule.interval) + 1
+            RecurrenceFrequency.WEEKLY -> {
+                val weekStep = rule.interval * 7
+                rule.weekdays.sumOf { weekday ->
+                    var first = firstWeekStartJdn + weekday
+                    if (first < startDateJdn) first += weekStep
+                    if (first > lastIncludedJdn) 0
+                    else ((lastIncludedJdn - first) / weekStep) + 1
+                }
+            }
+            RecurrenceFrequency.MONTHLY -> {
+                val end = JalaliCalendarCandidate.fromJdn(lastIncludedJdn.toLong())
+                val lastMonthIndex = (end.year - start.year) * 12 + end.month - start.month
+                if (lastMonthIndex < 0) return 0
+                var count = 0
+                var monthIndex = 0
+                while (monthIndex <= lastMonthIndex) {
+                    val year = start.year + (start.month - 1 + monthIndex) / 12
+                    val month = (start.month - 1 + monthIndex) % 12 + 1
+                    if (JalaliCalendarCandidate.isValidDate(year, month, start.day) &&
+                        JalaliCalendarCandidate.toJdn(year, month, start.day) <= lastIncludedJdn.toLong()
+                    ) count++
+                    monthIndex += rule.interval
+                }
+                count
+            }
+            RecurrenceFrequency.YEARLY -> {
+                val end = JalaliCalendarCandidate.fromJdn(lastIncludedJdn.toLong())
+                var count = 0
+                var year = start.year
+                while (year <= end.year) {
+                    if (JalaliCalendarCandidate.isValidDate(year, start.month, start.day) &&
+                        JalaliCalendarCandidate.toJdn(year, start.month, start.day) <= lastIncludedJdn.toLong()
+                    ) count++
+                    year += rule.interval
+                }
+                count
+            }
+        }
     }
 }
