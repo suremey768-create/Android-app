@@ -66,9 +66,9 @@ interface RecurrenceDao {
     @Transaction
     suspend fun updateSeries(master: EventEntity, rule: RecurrenceSeriesEntity): Boolean {
         require(master.id == rule.eventId) { "series key must match master event id" }
-        if (updateMasterEvent(master) == 0) return false
         if (findSeries(master.id) == null) return false
-        updateSeriesRule(rule)
+        if (updateMasterEvent(master) == 0) return false
+        check(updateSeriesRule(rule) == 1) { "recurrence rule disappeared during series update" }
         return true
     }
 
