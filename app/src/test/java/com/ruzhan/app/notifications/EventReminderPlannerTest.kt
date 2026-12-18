@@ -36,7 +36,9 @@ class EventReminderPlannerTest {
 
     @Test
     fun customTimedEventSupportsMultipleOffsets() {
-        val event = event(EventType.TIMED, 9 * 60)
+        // Both triggers must be in the future; a 60-minute reminder for a 9 AM
+        // event lands exactly at "now" and is intentionally filtered out.
+        val event = event(EventType.TIMED, 10 * 60)
         val reminders = listOf(
             EventReminderEntity("ten", event.id, "OFFSET_BEFORE", 10, null, 0),
             EventReminderEntity("hour", event.id, "OFFSET_BEFORE", 60, null, 1),
