@@ -32,7 +32,7 @@ class LocalEventRepositoryTest {
             throughJdn: Int?,
         ): Flow<List<EventEntity>> = observeAll().map { events ->
             events.filter { event ->
-                (query.isEmpty() || event.title.contains(query, ignoreCase = true)) &&
+                (query.isEmpty() || normalizePersianSearchText(event.title).contains(query, ignoreCase = true)) &&
                     (categoryId == null || event.categoryId == categoryId) &&
                     (fromJdn == null || event.dateJdn >= fromJdn) &&
                     (throughJdn == null || event.dateJdn <= throughJdn)
