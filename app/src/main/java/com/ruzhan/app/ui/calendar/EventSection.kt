@@ -51,7 +51,7 @@ import com.ruzhan.app.events.LocalCategoryRepository
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, categoryRepository: LocalCategoryRepository, modifier: Modifier = Modifier) {
+internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, categoryRepository: LocalCategoryRepository, onReminderScheduleChanged: () -> Unit, modifier: Modifier = Modifier) {
     val dateJdn = remember(date) {
         JalaliCalendarCandidate.toJdn(date.year, date.month, date.day).toInt()
     }
@@ -179,6 +179,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                 editingSeriesId = null
                 editingOccurrence = null
                 message = null
+                onReminderScheduleChanged()
             },
             onDelete = if (editorEvent != null) ({
                 if (editingSeriesId != null || editingOccurrence != null) {
@@ -255,6 +256,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                             else if (recurrenceDeleteWholeSeries) repository.deleteRecurringSeries(seriesId)
                             else originalJdn != null && repository.deleteRecurringOccurrence(seriesId, originalJdn)
                         message = if (ok) null else "عملیات حذف انجام نشد."
+                        if (ok) onReminderScheduleChanged()
                         editingSeriesId = null
                         editingOccurrence = null
                     }
@@ -273,7 +275,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                     deleteEvent = null
                     scope.launch {
                         runCatching { repository.delete(event.id) }
-                            .onSuccess { deleted -> message = if (deleted) null else "رویداد پیدا نشد." }
+                            .onSuccess { deleted -> message = if (deleted) null else "رویداد پیدا نشد."; if (deleted) onReminderScheduleChanged() }
                             .onFailure { message = "حذف رویداد انجام نشد. دوباره تلاش کنید." }
                     }
                 }) { Text("حذف") }
