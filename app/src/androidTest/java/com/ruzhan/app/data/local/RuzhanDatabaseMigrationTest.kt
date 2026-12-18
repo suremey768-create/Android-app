@@ -78,6 +78,9 @@ class RuzhanDatabaseMigrationTest {
             .build()
         try {
             val categories = database.categoryDao()
+            categories.insert(CategoryEntity("personal", "شخصی", 0xFF0000FF.toInt(), true, 10))
+            categories.insert(CategoryEntity("work", "کاری", 0xFFFF8C00.toInt(), true, 20))
+            categories.insert(CategoryEntity("family", "خانوادگی", 0xFF008000.toInt(), true, 30))
             val custom = CategoryEntity("custom", "موقت", 0xFF123456.toInt(), false, 40)
             categories.insert(custom)
             database.eventDao().insert(
