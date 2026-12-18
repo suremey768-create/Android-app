@@ -12,9 +12,9 @@ import java.util.UUID
 /** Local-only data boundary; no network, analytics, or logging dependencies. */
 class LocalEventRepository(
     private val dao: EventDao,
-    private val recurrenceDao: RecurrenceDao? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     private val idFactory: () -> String = { UUID.randomUUID().toString().lowercase(Locale.ROOT) },
+    private val recurrenceDao: RecurrenceDao? = null,
 ) {
     fun observeForDate(dateJdn: Int): Flow<List<CalendarEvent>> =
         dao.observeForDate(dateJdn).map { rows -> rows.map { it.toDomain() } }

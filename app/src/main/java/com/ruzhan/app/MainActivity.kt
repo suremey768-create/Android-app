@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
         dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
         JalaliDateNotification.refresh(this)
         val database = RuzhanDatabaseProvider.get(applicationContext)
-        eventRepository = LocalEventRepository(database.eventDao(), database.recurrenceDao())
+        eventRepository = LocalEventRepository(database.eventDao(), recurrenceDao = database.recurrenceDao())
         categoryRepository = LocalCategoryRepository(database.categoryDao())
         setContent {
             today?.let { currentDate ->
