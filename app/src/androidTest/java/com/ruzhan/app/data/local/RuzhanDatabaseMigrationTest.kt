@@ -47,7 +47,7 @@ class RuzhanDatabaseMigrationTest {
             legacy.execSQL("CREATE INDEX index_events_date_jdn ON events(date_jdn)")
             legacy.execSQL(
                 "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                arrayOf("legacy-1", "رویداد قدیمی", null, 2460000, "ALL_DAY", null, null, 10L, 10L),
+                arrayOf<Any?>("legacy-1", "رویداد قدیمی", null, 2460000, "ALL_DAY", null, null, 10L, 10L),
             )
             legacy.version = 1
         } finally {
@@ -106,11 +106,11 @@ class RuzhanDatabaseMigrationTest {
             legacy.execSQL("CREATE INDEX index_events_category_id ON events(category_id)")
             legacy.execSQL(
                 "INSERT INTO categories VALUES (?, ?, ?, ?, ?)",
-                arrayOf("personal", "شخصی", -16776961, 1, 10),
+                arrayOf<Any?>("personal", "شخصی", -16776961, 1, 10),
             )
             legacy.execSQL(
                 "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                arrayOf("v2-event", "رویداد دسته‌بندی‌شده", null, 2460001, "ALL_DAY", null, null, 11L, 12L, "personal"),
+                arrayOf<Any?>("v2-event", "رویداد دسته‌بندی‌شده", null, 2460001, "ALL_DAY", null, null, 11L, 12L, "personal"),
             )
             legacy.version = 2
         } finally {
