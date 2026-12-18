@@ -2,7 +2,9 @@ package com.ruzhan.app.events
 
 import com.ruzhan.app.data.local.EventDao
 import com.ruzhan.app.data.local.EventEntity
+import com.ruzhan.app.data.local.RecurrenceDao
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 import java.util.UUID
@@ -10,11 +12,43 @@ import java.util.UUID
 /** Local-only data boundary; no network, analytics, or logging dependencies. */
 class LocalEventRepository(
     private val dao: EventDao,
+    private val recurrenceDao: RecurrenceDao? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     private val idFactory: () -> String = { UUID.randomUUID().toString().lowercase(Locale.ROOT) },
 ) {
     fun observeForDate(dateJdn: Int): Flow<List<CalendarEvent>> =
         dao.observeForDate(dateJdn).map { rows -> rows.map { it.toDomain() } }
+
+    /**
+     * Reactive calendar projection that combines standalone events with bounded
+     * virtual occurrences. Kept separate from legacy CRUD flows until the UI
+     * supplies explicit occurrence-vs-series actions.
+     */
+    fun observeCalendarForDate(dateJdn: Int): Flow<List<CalendarEvent>> {
+        val recurrence = recurrenceDao ?: return observeForDate(dateJdn)
+        return combine(
+            dao.observeAll(),
+            recurrence.observeAllSeries(),
+            recurrence.observeAllExceptions(),
+        ) { eventRows, seriesRows, exceptionRows ->
+            val eventsById = eventRows.associateBy { it.id }
+            val seriesIds = seriesRows.mapTo(hashSetOf()) { it.eventId }
+            val standalone = eventRows
+                .filter { it.dateJdn == dateJdn && it.id !in seriesIds }
+                .map { it.toDomain() }
+            val recurring = seriesRows.flatMap { series ->
+                val master = eventsById[series.eventId] ?: return@flatMap emptyList()
+                val exceptions = exceptionRows.filter { it.seriesEventId == series.eventId }
+                RecurrenceOccurrenceExpander.forDate(master, series, exceptions, dateJdn)
+            }
+            (standalone + recurring).sortedWith(
+                compareBy<CalendarEvent> { if (it.type == EventType.ALL_DAY) 0 else 1 }
+                    .thenBy { it.startMinute ?: -1 }
+                    .thenBy { it.createdAt }
+                    .thenBy { it.id },
+            )
+        }
+    }
 
     suspend fun getForDate(dateJdn: Int): List<CalendarEvent> =
         dao.getForDate(dateJdn).map { it.toDomain() }
