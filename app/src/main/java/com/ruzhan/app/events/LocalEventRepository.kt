@@ -3,6 +3,7 @@ package com.ruzhan.app.events
 import com.ruzhan.app.data.local.EventDao
 import com.ruzhan.app.data.local.EventEntity
 import com.ruzhan.app.data.local.RecurrenceDao
+import com.ruzhan.app.data.local.RecurrenceExceptionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -90,6 +91,166 @@ class LocalEventRepository(
     }
 
     suspend fun delete(id: String): Boolean = dao.deleteById(id) > 0
+
+    /** Creates the master event and its rule atomically. */
+    suspend fun createRecurring(draft: EventDraft, rule: RecurrenceRule): RecurrenceWriteResult {
+        val recurrence = recurrenceDao ?: return RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        val normalized = when (val result = EventValidator.validate(draft)) {
+            is EventValidationResult.Invalid -> return RecurrenceWriteResult.Rejected(result.error)
+            is EventValidationResult.Valid -> result.normalized
+        }
+        val id = idFactory()
+        val now = clock()
+        val master = normalized.toEntity(id, now, now)
+        val ruleEntity = try {
+            rule.toEntity(id)
+        } catch (_: IllegalArgumentException) {
+            return RecurrenceWriteResult.Failed(RecurrenceWriteError.INVALID_RULE)
+        }
+        return try {
+            recurrence.createSeries(master, ruleEntity)
+            RecurrenceWriteResult.Saved(master.toDomain())
+        } catch (_: Exception) {
+            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        }
+    }
+
+    /** Updates shared fields/rule for the entire series; occurrence exceptions remain intact. */
+    suspend fun updateRecurringSeries(
+        seriesId: String,
+        draft: EventDraft,
+        rule: RecurrenceRule,
+    ): RecurrenceWriteResult {
+        val recurrence = recurrenceDao ?: return RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        val previous = dao.findById(seriesId) ?: return RecurrenceWriteResult.NotFound
+        if (recurrence.findSeries(seriesId) == null) return RecurrenceWriteResult.NotFound
+        val normalized = when (val result = EventValidator.validate(draft)) {
+            is EventValidationResult.Invalid -> return RecurrenceWriteResult.Rejected(result.error)
+            is EventValidationResult.Valid -> result.normalized
+        }
+        val updatedAt = if (previous.updatedAt == Long.MAX_VALUE) Long.MAX_VALUE
+            else maxOf(clock(), previous.createdAt, previous.updatedAt + 1L)
+        val master = normalized.toEntity(previous.id, previous.createdAt, updatedAt)
+        val ruleEntity = try {
+            rule.toEntity(seriesId)
+        } catch (_: IllegalArgumentException) {
+            return RecurrenceWriteResult.Failed(RecurrenceWriteError.INVALID_RULE)
+        }
+        return try {
+            if (recurrence.updateSeries(master, ruleEntity)) {
+                RecurrenceWriteResult.Saved(master.toDomain())
+            } else RecurrenceWriteResult.NotFound
+        } catch (_: Exception) {
+            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        }
+    }
+
+    suspend fun deleteRecurringSeries(seriesId: String): Boolean =
+        recurrenceDao?.deleteSeries(seriesId) ?: false
+
+    /** Stores a one-occurrence override using its immutable original JDN key. */
+    suspend fun overrideOccurrence(
+        seriesId: String,
+        originalOccurrenceJdn: Int,
+        draft: EventDraft,
+    ): RecurrenceWriteResult {
+        val recurrence = recurrenceDao ?: return RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        val master = dao.findById(seriesId) ?: return RecurrenceWriteResult.NotFound
+        val series = recurrence.findSeries(seriesId) ?: return RecurrenceWriteResult.NotFound
+        if (!isOccurrence(master, series, originalOccurrenceJdn)) {
+            return RecurrenceWriteResult.Failed(RecurrenceWriteError.NOT_AN_OCCURRENCE)
+        }
+        val normalized = when (val result = EventValidator.validate(draft)) {
+            is EventValidationResult.Invalid -> return RecurrenceWriteResult.Rejected(result.error)
+            is EventValidationResult.Valid -> result.normalized
+        }
+        val previous = recurrence.findException(seriesId, originalOccurrenceJdn)
+        val now = clock()
+        val exception = RecurrenceExceptionEntity(
+            seriesEventId = seriesId,
+            originalOccurrenceJdn = originalOccurrenceJdn,
+            exceptionType = "OVERRIDE",
+            title = normalized.title,
+            description = normalized.description,
+            dateJdn = normalized.dateJdn,
+            eventType = normalized.type.name,
+            startMinute = normalized.startMinute,
+            endMinute = normalized.endMinute,
+            categoryId = normalized.categoryId,
+            createdAt = previous?.createdAt ?: now,
+            updatedAt = if (previous?.updatedAt == Long.MAX_VALUE) Long.MAX_VALUE
+                else maxOf(now, (previous?.updatedAt ?: (now - 1L)) + 1L),
+        )
+        return try {
+            recurrence.putException(exception)
+            RecurrenceWriteResult.Saved(
+                CalendarEvent(
+                    id = "$seriesId@$originalOccurrenceJdn",
+                    title = normalized.title,
+                    description = normalized.description,
+                    dateJdn = normalized.dateJdn,
+                    type = normalized.type,
+                    startMinute = normalized.startMinute,
+                    endMinute = normalized.endMinute,
+                    createdAt = exception.createdAt ?: master.createdAt,
+                    updatedAt = exception.updatedAt ?: master.updatedAt,
+                    categoryId = normalized.categoryId,
+                    recurrenceSeriesId = seriesId,
+                    originalOccurrenceJdn = originalOccurrenceJdn,
+                    isRecurrenceOverride = true,
+                ),
+            )
+        } catch (_: Exception) {
+            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        }
+    }
+
+    /** Cancels only one occurrence; unrelated occurrences and the master remain untouched. */
+    suspend fun cancelOccurrence(seriesId: String, originalOccurrenceJdn: Int): RecurrenceWriteResult {
+        val recurrence = recurrenceDao ?: return RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        val master = dao.findById(seriesId) ?: return RecurrenceWriteResult.NotFound
+        val series = recurrence.findSeries(seriesId) ?: return RecurrenceWriteResult.NotFound
+        if (!isOccurrence(master, series, originalOccurrenceJdn)) {
+            return RecurrenceWriteResult.Failed(RecurrenceWriteError.NOT_AN_OCCURRENCE)
+        }
+        val previous = recurrence.findException(seriesId, originalOccurrenceJdn)
+        val now = clock()
+        return try {
+            recurrence.putException(
+                RecurrenceExceptionEntity(
+                    seriesEventId = seriesId,
+                    originalOccurrenceJdn = originalOccurrenceJdn,
+                    exceptionType = "CANCELLED",
+                    title = null, description = null, dateJdn = null, eventType = null,
+                    startMinute = null, endMinute = null, categoryId = null,
+                    createdAt = previous?.createdAt ?: now,
+                    updatedAt = if (previous?.updatedAt == Long.MAX_VALUE) Long.MAX_VALUE
+                        else maxOf(now, (previous?.updatedAt ?: (now - 1L)) + 1L),
+                ),
+            )
+            RecurrenceWriteResult.Saved(master.toDomain())
+        } catch (_: Exception) {
+            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
+        }
+    }
+
+    suspend fun restoreOccurrence(seriesId: String, originalOccurrenceJdn: Int): Boolean =
+        recurrenceDao?.deleteException(seriesId, originalOccurrenceJdn)?.let { it > 0 } ?: false
+
+    private fun isOccurrence(
+        master: EventEntity,
+        series: com.ruzhan.app.data.local.RecurrenceSeriesEntity,
+        originalOccurrenceJdn: Int,
+    ): Boolean = try {
+        RecurrenceCalculator.occurrencesBetween(
+            master.dateJdn,
+            series.toDomainRule(),
+            originalOccurrenceJdn,
+            originalOccurrenceJdn,
+        ).isNotEmpty()
+    } catch (_: IllegalArgumentException) {
+        false
+    }
 
     private fun EventDraft.toEntity(id: String, createdAt: Long, updatedAt: Long) = EventEntity(
         id = id, title = title, description = description, dateJdn = dateJdn,
