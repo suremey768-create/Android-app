@@ -47,15 +47,16 @@ class RecurrenceCalculatorTest {
 
     @Test
     fun yearlyEsfand30_skipsNonLeapYearAndResumesWithoutClamping() {
-        val leapYear = (JalaliCalendarCandidate.MIN_YEAR..JalaliCalendarCandidate.MAX_YEAR)
-            .first { JalaliCalendarCandidate.isLeapYear(it) && it < JalaliCalendarCandidate.MAX_YEAR - 1 &&
-                !JalaliCalendarCandidate.isLeapYear(it + 1) && JalaliCalendarCandidate.isLeapYear(it + 2) }
+        val leapYear = (JalaliCalendarCandidate.MIN_YEAR until JalaliCalendarCandidate.MAX_YEAR)
+            .first { JalaliCalendarCandidate.isLeapYear(it) && !JalaliCalendarCandidate.isLeapYear(it + 1) }
+        val nextLeapYear = (leapYear + 1..JalaliCalendarCandidate.MAX_YEAR)
+            .first { JalaliCalendarCandidate.isLeapYear(it) }
         val start = jdn(leapYear, 12, 30)
         val actual = RecurrenceCalculator.occurrencesBetween(
             start, RecurrenceRule(RecurrenceFrequency.YEARLY),
-            start, jdn(leapYear + 2, 12, 30),
+            start, jdn(nextLeapYear, 12, 30),
         )
-        assertEquals(listOf(jdn(leapYear, 12, 30), jdn(leapYear + 2, 12, 30)), actual)
+        assertEquals(listOf(jdn(leapYear, 12, 30), jdn(nextLeapYear, 12, 30)), actual)
     }
 
     @Test
