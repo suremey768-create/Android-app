@@ -517,7 +517,7 @@ internal fun EventEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !saving, onClick = {
+            TextButton(enabled = !saving && reminderSettingsLoaded, onClick = {
                 val startMinute = if (type == EventType.TIMED) parseMinute(start) else null
                 val endMinute = if (type == EventType.TIMED && end.isNotBlank()) parseMinute(end) else null
                 if (type == EventType.TIMED && (startMinute == null || (end.isNotBlank() && endMinute == null))) {
