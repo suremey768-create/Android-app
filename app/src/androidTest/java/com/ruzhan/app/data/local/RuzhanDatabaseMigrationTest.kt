@@ -54,7 +54,7 @@ class RuzhanDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, RuzhanDatabase::class.java, name)
-            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3, RuzhanDatabase.MIGRATION_3_4)
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3, RuzhanDatabase.MIGRATION_3_4, RuzhanDatabase.MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
         try {
@@ -117,7 +117,7 @@ class RuzhanDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, RuzhanDatabase::class.java, name)
-            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3, RuzhanDatabase.MIGRATION_3_4)
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3, RuzhanDatabase.MIGRATION_3_4, RuzhanDatabase.MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
         try {
