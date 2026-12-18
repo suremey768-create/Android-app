@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                             eventRepository = eventRepository,
                             categoryRepository = categoryRepository,
                             dateNotificationEnabled = dateNotificationEnabled,
-                            onDateNotificationToggle = ::setDateNotificationEnabled,
+                            onDateNotificationToggle = ::applyDateNotificationToggle,
                         )
                     }
                 }
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
         JalaliDateNotification.refresh(this)
     }
 
-    private fun setDateNotificationEnabled(enabled: Boolean) {
+    private fun applyDateNotificationToggle(enabled: Boolean) {
         if (!enabled) {
             JalaliDateNotification.disable(applicationContext)
             dateNotificationEnabled = false
