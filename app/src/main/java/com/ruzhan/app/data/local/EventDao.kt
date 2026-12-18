@@ -33,7 +33,9 @@ interface EventDao {
 
     @Query("""
         SELECT * FROM events
-        WHERE (:query = '' OR title LIKE '%' || :query || '%' COLLATE NOCASE)
+        WHERE (:query = '' OR
+               replace(replace(replace(replace(title, 'ي', 'ی'), 'ى', 'ی'), 'ك', 'ک'), char(8204), ' ')
+                   LIKE '%' || :query || '%' COLLATE NOCASE)
           AND (:categoryId IS NULL OR category_id = :categoryId)
           AND (:fromJdn IS NULL OR date_jdn >= :fromJdn)
           AND (:throughJdn IS NULL OR date_jdn <= :throughJdn)
