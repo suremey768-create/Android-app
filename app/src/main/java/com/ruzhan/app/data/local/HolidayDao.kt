@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import java.net.URI
 
 @Dao
-interface HolidayDao {
+abstract class HolidayDao {
     @Query("""
         SELECT h.* FROM holidays AS h
         INNER JOIN holiday_datasets AS d ON d.dataset_id = h.dataset_id
@@ -18,16 +18,16 @@ interface HolidayDao {
           AND d.rights_review_status = 'CLEARED'
         ORDER BY h.is_public_holiday DESC, h.title
     """)
-    fun observeApprovedForDate(dateJdn: Int): Flow<List<HolidayEntity>>
+    abstract fun observeApprovedForDate(dateJdn: Int): Flow<List<HolidayEntity>>
 
     @Query("SELECT * FROM holiday_datasets ORDER BY jalali_year DESC")
-    suspend fun getDatasets(): List<HolidayDatasetEntity>
+    abstract suspend fun getDatasets(): List<HolidayDatasetEntity>
 
     @Query("SELECT * FROM holiday_datasets WHERE dataset_id = :datasetId LIMIT 1")
-    suspend fun getDataset(datasetId: String): HolidayDatasetEntity?
+    abstract suspend fun getDataset(datasetId: String): HolidayDatasetEntity?
 
     @Transaction
-    suspend fun replaceDataset(dataset: HolidayDatasetEntity, holidays: List<HolidayEntity>) {
+    open suspend fun replaceDataset(dataset: HolidayDatasetEntity, holidays: List<HolidayEntity>) {
         require(dataset.datasetId.isNotBlank())
         require(dataset.jalaliYear in 1..9999)
         require(dataset.sourceName.isNotBlank())
@@ -61,11 +61,11 @@ interface HolidayDao {
     }
 
     @Query("DELETE FROM holiday_datasets WHERE dataset_id = :datasetId")
-    suspend fun deleteDataset(datasetId: String): Int
+    abstract suspend fun deleteDataset(datasetId: String): Int
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertDataset(dataset: HolidayDatasetEntity)
+    protected abstract suspend fun insertDataset(dataset: HolidayDatasetEntity)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertHolidays(holidays: List<HolidayEntity>)
+    protected abstract suspend fun insertHolidays(holidays: List<HolidayEntity>)
 }
