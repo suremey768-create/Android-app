@@ -34,8 +34,8 @@ abstract class HolidayDao {
         val sourceUri = runCatching { URI(dataset.sourceDocumentUrl) }.getOrNull()
         require(
             sourceUri != null &&
-                sourceUri.scheme.equals("https", ignoreCase = true) &&
-                sourceUri.host.equals("calendar.ut.ac.ir", ignoreCase = true) &&
+                sourceUri.scheme?.equals("https", ignoreCase = true) == true &&
+                sourceUri.host?.equals("calendar.ut.ac.ir", ignoreCase = true) == true &&
                 sourceUri.userInfo == null &&
                 sourceUri.port in setOf(-1, 443) &&
                 !sourceUri.path.isNullOrBlank()
