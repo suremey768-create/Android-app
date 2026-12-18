@@ -28,6 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.TimeZone
 
 object EventReminderScheduler {
@@ -39,8 +41,15 @@ object EventReminderScheduler {
     private const val ACTION_MAINTENANCE = "com.ruzhan.app.action.REFRESH_EVENT_REMINDERS"
     private const val MAX_PENDING_ALARMS = 400
     private const val HORIZON_DAYS = 366
+    private val rescheduleMutex = Mutex()
 
     suspend fun reschedule(context: Context, database: RuzhanDatabase, nowMillis: Long = System.currentTimeMillis()) {
+        rescheduleMutex.withLock {
+            rescheduleLocked(context, database, nowMillis)
+        }
+    }
+
+    private suspend fun rescheduleLocked(context: Context, database: RuzhanDatabase, nowMillis: Long) {
         val app = context.applicationContext
         if (!hasPermission(app)) {
             cancelPrevious(app)
