@@ -1,6 +1,6 @@
 # Ruzhan Roadmap
 
-**Last updated:** 2026-12-17  
+**Last updated:** 2026-12-18  
 **Status:** Working roadmap; product scope and unresolved decisions remain subject to owner approval.
 
 ## Phase 0 — Product and technical foundation
@@ -47,7 +47,8 @@
 - [ ] Implement event create/edit/delete and selected-date list.
 - [ ] Add explicit non-destructive migrations and migration tests.
 - [ ] Reconcile and implement Android backup/device-transfer policy and Persian disclosure.
-- [ ] Define and implement reminders only after separate scope and scheduling approval.
+- [ ] Define and implement event reminders only after separate scope and scheduling approval.
+- [ ] Implement optional persistent Jalali date notification under ADR-005 (separate from event reminders).
 - [ ] Persian RTL, digits, accessibility, and localization review across all MVP flows.
 - [ ] End-to-end user-task tests on representative physical devices.
 
