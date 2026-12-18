@@ -54,7 +54,7 @@ class RuzhanDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, RuzhanDatabase::class.java, name)
-            .addMigrations(RuzhanDatabase.MIGRATION_1_2)
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         try {
@@ -68,6 +68,121 @@ class RuzhanDatabaseMigrationTest {
         } finally {
             migrated.close()
             context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun migrationFromVersionTwoPreservesCategorizedEventsAndCreatesEmptyRecurrenceTables() = runBlocking {
+        val name = "ruzhan-v2-to-v3-${UUID.randomUUID()}.db"
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        context.deleteDatabase(name)
+
+        val legacy = SQLiteDatabase.openOrCreateDatabase(file, null)
+        try {
+            legacy.execSQL(
+                """
+                CREATE TABLE categories (
+                    id TEXT NOT NULL, name TEXT NOT NULL, color_argb INTEGER NOT NULL,
+                    is_built_in INTEGER NOT NULL, sort_order INTEGER NOT NULL, PRIMARY KEY(id)
+                )
+                """.trimIndent(),
+            )
+            legacy.execSQL("CREATE INDEX index_categories_sort_order ON categories(sort_order)")
+            legacy.execSQL(
+                """
+                CREATE TABLE events (
+                    id TEXT NOT NULL, title TEXT NOT NULL, description TEXT, date_jdn INTEGER NOT NULL,
+                    event_type TEXT NOT NULL, start_minute INTEGER, end_minute INTEGER,
+                    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, category_id TEXT,
+                    PRIMARY KEY(id),
+                    FOREIGN KEY(category_id) REFERENCES categories(id)
+                        ON UPDATE NO ACTION ON DELETE RESTRICT
+                )
+                """.trimIndent(),
+            )
+            legacy.execSQL("CREATE INDEX index_events_date_jdn ON events(date_jdn)")
+            legacy.execSQL("CREATE INDEX index_events_category_id ON events(category_id)")
+            legacy.execSQL(
+                "INSERT INTO categories VALUES (?, ?, ?, ?, ?)",
+                arrayOf("personal", "شخصی", -16776961, 1, 10),
+            )
+            legacy.execSQL(
+                "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                arrayOf("v2-event", "رویداد دسته‌بندی‌شده", null, 2460001, "ALL_DAY", null, null, 11L, 12L, "personal"),
+            )
+            legacy.version = 2
+        } finally {
+            legacy.close()
+        }
+
+        val migrated = Room.databaseBuilder(context, RuzhanDatabase::class.java, name)
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val preserved = migrated.eventDao().findById("v2-event")
+            assertEquals("رویداد دسته‌بندی‌شده", preserved?.title)
+            assertEquals("personal", preserved?.categoryId)
+            assertTrue(migrated.recurrenceDao().getAllSeries().isEmpty())
+            assertTrue(migrated.recurrenceDao().getExceptions("v2-event").isEmpty())
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun recurrenceExceptionsSurviveSeriesUpdateAndCascadeOnSeriesDeletion() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            database.categoryDao().insert(
+                CategoryEntity("personal", "شخصی", -16776961, true, 10),
+            )
+            val master = EventEntity(
+                id = "series-1", title = "جلسه هفتگی", description = null, dateJdn = 100,
+                eventType = "TIMED", startMinute = 600, endMinute = 660,
+                createdAt = 1, updatedAt = 1, categoryId = "personal",
+            )
+            val rule = RecurrenceSeriesEntity(
+                eventId = master.id, frequency = "WEEKLY", interval = 1,
+                weekdaysMask = (1 shl 0) or (1 shl 2), endDateJdn = null, occurrenceCount = null,
+            )
+            val dao = database.recurrenceDao()
+            dao.createSeries(master, rule)
+            dao.putException(
+                RecurrenceExceptionEntity(
+                    seriesEventId = master.id, originalOccurrenceJdn = 102,
+                    exceptionType = "CANCELLED", title = null, description = null,
+                    dateJdn = null, eventType = null, startMinute = null, endMinute = null,
+                    categoryId = null, createdAt = null, updatedAt = null,
+                ),
+            )
+            dao.putException(
+                RecurrenceExceptionEntity(
+                    seriesEventId = master.id, originalOccurrenceJdn = 104,
+                    exceptionType = "OVERRIDE", title = "جلسه جابه‌جا شده",
+                    description = "تغییر یک نوبت", dateJdn = 105, eventType = "TIMED",
+                    startMinute = 720, endMinute = 780, categoryId = "personal",
+                    createdAt = 1, updatedAt = 2,
+                ),
+            )
+
+            val changedMaster = master.copy(title = "جلسه هفتگی جدید", updatedAt = 3)
+            val changedRule = rule.copy(interval = 2)
+            assertTrue(dao.updateSeries(changedMaster, changedRule))
+            assertEquals("جلسه هفتگی جدید", database.eventDao().findById(master.id)?.title)
+            assertEquals(2, dao.findSeries(master.id)?.interval)
+            assertEquals(listOf(102, 104), dao.getExceptions(master.id).map { it.originalOccurrenceJdn })
+
+            assertTrue(dao.deleteSeries(master.id))
+            assertNull(database.eventDao().findById(master.id))
+            assertTrue(dao.getExceptions(master.id).isEmpty())
+            assertNull(dao.findSeries(master.id))
+        } finally {
+            database.close()
         }
     }
 
