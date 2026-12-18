@@ -119,7 +119,7 @@ object EventReminderScheduler {
             }
         } catch (failure: Exception) {
             // Keep the previous schedule intact if any part of the replacement fails.
-            scheduled.forEach { key ->
+            (scheduled - previousKeys).forEach { key ->
                 manager.cancel(alarmPendingIntent(app, key, "", 0))
             }
             throw failure
