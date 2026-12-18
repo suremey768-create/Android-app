@@ -32,4 +32,21 @@ class JalaliDateNotificationTest {
         val now = Instant.parse("2025-10-26T01:30:00Z").toEpochMilli()
         assertTrue(NextLocalMidnight.calculate(now, TimeZone.getTimeZone("Europe/Berlin")) > now)
     }
+    @Test
+    fun eventReminderShowsJalaliDateAsNotificationHeading() {
+        val dateJdn = com.ruzhan.app.calendar.core.GregorianCalendarCore.toJdn(2026, 12, 18).toInt()
+        val content = EventReminderNotificationContentFormatter.format(dateJdn, "جلسه کاری")
+
+        assertEquals("جمعه، ۲۷ آذر ۱۴۰۵", content.dateHeading)
+        assertEquals("جلسه کاری", content.eventTitle)
+    }
+
+    @Test
+    fun eventReminderFallsBackSafelyWhenDateIsInvalid() {
+        val content = EventReminderNotificationContentFormatter.format(0, "جلسه کاری")
+
+        assertEquals("یادآور رویداد", content.dateHeading)
+        assertEquals("جلسه کاری", content.eventTitle)
+    }
+
 }
