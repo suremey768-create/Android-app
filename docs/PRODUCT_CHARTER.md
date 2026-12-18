@@ -5,7 +5,7 @@
 **Date:** 2026-12-16
 
 ## 1. Product vision
-Build a dependable, easy-to-use Android calendar for Persian-speaking users, with the Persian Jalali calendar as the primary experience and Gregorian and Hijri dates available when useful.
+Build a dependable, easy-to-use Persian-first calendar product, delivered first as an installable offline-capable PWA and then packaged for Android. Jalali is primary, with Gregorian and a documented Hijri method available when useful.
 
 Ruzhan should earn daily use through correctness, speed, clarity, and dependable reminders—not through a long feature checklist.
 
@@ -34,7 +34,8 @@ The market choice is an owner-approved product direction, not evidence of market
 
 ## 5. Product principles
 - **Correctness before decoration:** date calculations and holiday data must be tested and traceable.
-- **Offline-first:** core functions work without sign-in or network access.
+- **Offline-first:** core functions work without sign-in, a server, or network access after installation/initial asset availability.
+- **Web-first, Android-ready:** share calendar/domain logic across PWA and Android; isolate native capabilities behind platform adapters.
 - **Privacy by default:** personal events remain on-device unless the user explicitly opts into a future backup/sync feature.
 - **Persian-first, international-ready:** excellent RTL/Persian UX without hard-coding the whole product to Iran.
 - **Accessible and lightweight:** readable typography, sensible contrast, responsive layouts, and modest resource use.
@@ -49,7 +50,9 @@ The market choice is an owner-approved product direction, not evidence of market
 - Iran holiday/occasion dataset with source, version, and update date recorded.
 - Create, edit, and delete personal events.
 - Local notifications/reminders with permission-aware behavior.
-- Offline operation for all core features.
+- Installable responsive PWA with a service worker and offline operation for core features.
+- Local persistence for personal events, with explicit export/restore and browser storage limitations.
+- Android packaging after the PWA baseline, with native reminder integration where required.
 - Persian digits and correct RTL layout; support Gregorian/Latin display where appropriate.
 - Automated tests for date conversion, month boundaries, leap years, and event persistence.
 
@@ -98,8 +101,9 @@ Release readiness requires:
 Quantitative retention and adoption targets will be set after baseline user testing, not invented in advance.
 
 ## 10. Constraints and assumptions
-- Development workflow is browser-based and cloud-assisted.
-- No local Android Studio setup is assumed.
+- Development workflow is browser-based and cloud-assisted; free-first tools are preferred.
+- No local Android Studio setup is assumed; Android packaging/builds must be proven in cloud CI.
+- PWA and Android packaging are separate release gates; browser background execution is not assumed to guarantee reminders.
 - Keep infrastructure and recurring costs near zero during development.
 - Android device testing is still necessary; cloud builds alone cannot prove real notification behavior or UX quality.
 - Market, monetization, minimum Android version, and release channel remain to be validated.
@@ -109,5 +113,5 @@ Quantitative retention and adoption targets will be set after baseline user test
 2. Which official source will supply Iran's annual holidays and occasions?
 3. Which Iran-first distribution channel(s) should be targeted initially, and what are their technical/policy requirements?
 4. Which minimum Android version gives an acceptable balance of reach and implementation cost?
-5. Which cloud coding/build environment will be used, and can it reliably build a signed release artifact?
+5. Which exact web framework/toolchain and free-tier cloud build workflow pass a reproducible PWA and Android packaging spike?
 6. Should events support multiple calendars/categories in the first release?
