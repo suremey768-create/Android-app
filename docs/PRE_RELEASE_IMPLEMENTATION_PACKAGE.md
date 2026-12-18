@@ -24,7 +24,7 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 - The current Gradle file includes ICU4J as an app implementation dependency, while ADR-003 says ICU4J should be test-only. Audit actual runtime references before changing dependency scope.
 - Current Manifest sets `allowBackup=false`; event lifecycle documentation and roadmap still contain backup/device-transfer policy questions.
 - The branch roadmap still contains an older statement allowing whole-screen vertical scrolling. Reconcile it with the more specific approved UX requirement: no whole-calendar-screen scrolling; only event list/dialog content may scroll.
-- The pre-release plan refers to ADR-005, but the expected path `docs/adr/ADR-005-PERSISTENT-JALALI-DATE-NOTIFICATION.md` was not found in the target branch tree during this inspection. Locate the accepted ADR or recreate/re-approve it before implementing that feature.
+- ADR-005 exists at `docs/ADR-005-PERSISTENT-JALALI-DATE-NOTIFICATION.md` and is already accepted for implementation. Follow its opt-in, low-importance, inexact-refresh, reboot/time-change, and permission-denial requirements; do not recreate or re-approve it.
 
 ## 3. Product decisions already approved
 
