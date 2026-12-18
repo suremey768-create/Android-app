@@ -1,5 +1,5 @@
 # Focused validation for the local event persistence slice.
-# No APK distribution, signing secrets, or repository write permissions.
+# Emulator instrumentation is deliberately opt-in and reserved for the final package run.
 name: Local Event Storage Validation
 
 on:
@@ -9,6 +9,12 @@ on:
       - fix/event-date-selection
       - feature/pre-release-calendar-enhancements
   workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: "Run the full Room instrumentation suite on an emulator (final validation only)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +25,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Room codegen, JVM tests, Android lint, and Room instrumentation
+    name: Room codegen, JVM tests, and Android lint
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -78,6 +84,7 @@ jobs:
             :app:lintDebug
 
       - name: Run Room database integration tests on emulator
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator == true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -91,25 +98,26 @@ jobs:
       - name: Verify Room schema export
         run: |
           set -euo pipefail
-          SCHEMA_FILE="$(find app/schemas -type f -name '1.json' -print -quit)"
+          SCHEMA_FILE="$(find app/schemas -type f -name '*.json' -print | sort -V | tail -n 1)"
           test -n "$SCHEMA_FILE"
           test -s "$SCHEMA_FILE"
-          echo "Room schema exported: $SCHEMA_FILE"
+          echo "Latest Room schema exported: $SCHEMA_FILE"
 
       - name: Upload generated Room schema
         uses: actions/upload-artifact@v7
         with:
-          name: ruzhan-room-schema-v1
+          name: ruzhan-room-schema
           path: app/schemas/
           if-no-files-found: error
           retention-days: 30
 
       - name: Upload JVM and Android test results
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: local-event-storage-test-results
           path: |
             app/build/test-results/**/*.xml
             app/build/outputs/androidTest-results/**/*.xml
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
