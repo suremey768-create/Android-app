@@ -14,8 +14,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EventReminderSettingsEntity::class,
         EventReminderEntity::class,
         ReminderPreferencesEntity::class,
+        HolidayDatasetEntity::class,
+        HolidayEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class RuzhanDatabase : RoomDatabase() {
@@ -23,6 +25,7 @@ abstract class RuzhanDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun recurrenceDao(): RecurrenceDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun holidayDao(): HolidayDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -112,6 +115,32 @@ abstract class RuzhanDatabase : RoomDatabase() {
                 db.execSQL(
                     "INSERT OR IGNORE INTO reminder_preferences(id, timed_offset_minutes, all_day_minute_of_day, enabled) VALUES (1, 10, 540, 1)",
                 )
+            }
+        }
+
+
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS holiday_datasets (
+                        dataset_id TEXT NOT NULL, jalali_year INTEGER NOT NULL,
+                        source_name TEXT NOT NULL, source_document_url TEXT NOT NULL,
+                        retrieved_at_epoch_millis INTEGER NOT NULL, source_sha256 TEXT,
+                        verification_status TEXT NOT NULL, rights_review_status TEXT NOT NULL,
+                        PRIMARY KEY(dataset_id)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS holidays (
+                        id TEXT NOT NULL, dataset_id TEXT NOT NULL, date_jdn INTEGER NOT NULL,
+                        title TEXT NOT NULL, kind TEXT NOT NULL, is_public_holiday INTEGER NOT NULL,
+                        source_page INTEGER, PRIMARY KEY(id),
+                        FOREIGN KEY(dataset_id) REFERENCES holiday_datasets(dataset_id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_holidays_date_jdn ON holidays(date_jdn)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_holidays_dataset_id ON holidays(dataset_id)")
             }
         }
 

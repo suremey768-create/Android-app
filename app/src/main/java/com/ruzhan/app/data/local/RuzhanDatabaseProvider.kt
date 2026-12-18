@@ -17,6 +17,7 @@ object RuzhanDatabaseProvider {
                 RuzhanDatabase.MIGRATION_1_2,
                 RuzhanDatabase.MIGRATION_2_3,
                 RuzhanDatabase.MIGRATION_3_4,
+                RuzhanDatabase.MIGRATION_4_5,
             )
             .addCallback(
                 object : androidx.room.RoomDatabase.Callback() {
