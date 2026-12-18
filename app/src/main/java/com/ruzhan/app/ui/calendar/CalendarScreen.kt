@@ -61,6 +61,7 @@ fun CalendarScreen(
     categoryRepository: LocalCategoryRepository,
     dateNotificationEnabled: Boolean,
     onDateNotificationToggle: (Boolean) -> Unit,
+    onReminderScheduleChanged: () -> Unit,
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showCategoryManagement by remember { mutableStateOf(false) }
@@ -87,6 +88,7 @@ fun CalendarScreen(
             EventManagementScreen(
                 eventRepository = eventRepository,
                 categoryRepository = categoryRepository,
+                onReminderScheduleChanged = onReminderScheduleChanged,
                 onBack = { showEventManagement = false },
             )
         } else if (showCategoryManagement) {
@@ -131,6 +133,7 @@ fun CalendarScreen(
                     date = eventDate,
                     repository = eventRepository,
                     categoryRepository = categoryRepository,
+                    onReminderScheduleChanged = onReminderScheduleChanged,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else {
