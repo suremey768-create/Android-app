@@ -1,7 +1,7 @@
 # Risk Register
 
 **Status:** Initial / provisional  
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-18
 
 | ID | Risk | Likelihood | Impact | Mitigation / evidence required |
 |---|---|---:|---:|---|
