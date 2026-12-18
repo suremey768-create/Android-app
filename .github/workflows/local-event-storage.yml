@@ -37,10 +37,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle 9.9.4
+      - name: Set up Gradle 9.7.0
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: 9.9.4
+          gradle-version: 9.7.0
           cache-provider: basic
 
       - name: Bootstrap Gradle wrapper JAR (if missing) and verify checksum
@@ -51,11 +51,11 @@ jobs:
             echo 'rootProject.name = "wrapper-bootstrap"' > "$BOOTSTRAP_DIR/settings.gradle.kts"
             (
               cd "$BOOTSTRAP_DIR"
-              gradle wrapper --gradle-version 9.9.4 --distribution-type bin
+              gradle wrapper --gradle-version 9.7.0 --distribution-type bin
             )
             cp "$BOOTSTRAP_DIR/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
           fi
-          EXPECTED_WRAPPER_SHA256="621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+          EXPECTED_WRAPPER_SHA256="7a9ce74cff467ca1bf60a4fcd9f05185acceda4d0f382434d393e17864262c5d"
           ACTUAL_WRAPPER_SHA256="$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')"
           test "$ACTUAL_WRAPPER_SHA256" = "$EXPECTED_WRAPPER_SHA256"
 
