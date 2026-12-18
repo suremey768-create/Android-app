@@ -19,6 +19,18 @@ class LocalEventRepository(
     suspend fun getForDate(dateJdn: Int): List<CalendarEvent> =
         dao.getForDate(dateJdn).map { it.toDomain() }
 
+    fun observeAll(): Flow<List<CalendarEvent>> =
+        dao.observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    fun observeFiltered(
+        query: String,
+        categoryId: String?,
+        fromJdn: Int?,
+        throughJdn: Int?,
+    ): Flow<List<CalendarEvent>> =
+        dao.observeFiltered(query.trim(), categoryId, fromJdn, throughJdn)
+            .map { rows -> rows.map { it.toDomain() } }
+
     suspend fun create(draft: EventDraft): EventWriteResult {
         val normalized = when (val result = EventValidator.validate(draft)) {
             is EventValidationResult.Invalid -> return EventWriteResult.Rejected(result.error)
