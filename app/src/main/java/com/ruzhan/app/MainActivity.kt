@@ -14,6 +14,7 @@ import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
 import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.data.local.RuzhanDatabaseProvider
 import com.ruzhan.app.events.LocalEventRepository
+import com.ruzhan.app.events.LocalCategoryRepository
 import com.ruzhan.app.ui.calendar.CalendarScreen
 import com.ruzhan.app.ui.theme.RuzhanTheme
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
@@ -27,12 +28,15 @@ class MainActivity : ComponentActivity() {
     private var today by mutableStateOf<JalaliDate?>(null)
     private var themeMode by mutableStateOf(RuzhanThemeMode.SYSTEM)
     private lateinit var eventRepository: LocalEventRepository
+    private lateinit var categoryRepository: LocalCategoryRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshToday()
         themeMode = loadThemeMode()
-        eventRepository = LocalEventRepository(RuzhanDatabaseProvider.get(applicationContext).eventDao())
+        val database = RuzhanDatabaseProvider.get(applicationContext)
+        eventRepository = LocalEventRepository(database.eventDao())
+        categoryRepository = LocalCategoryRepository(database.categoryDao())
         setContent {
             today?.let { currentDate ->
                 androidx.compose.runtime.CompositionLocalProvider(
@@ -44,6 +48,7 @@ class MainActivity : ComponentActivity() {
                             themeMode = themeMode,
                             onThemeModeChange = ::saveThemeMode,
                             eventRepository = eventRepository,
+                            categoryRepository = categoryRepository,
                         )
                     }
                 }
