@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  font-family: Tahoma, "Segoe UI", sans-serif;
+  background: #f3f5f2;
+  color: #17231d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+.shell { width: min(100% - 32px, 620px); margin: 0 auto; padding: 32px 0 48px; }
+header { margin-bottom: 24px; }
+.eyebrow { color: #527365; font-size: .85rem; margin: 0 0 8px; }
+h1 { font-size: 2.4rem; margin: 0; color: #174b3a; }
+.subtitle { margin: 8px 0 0; color: #53645b; }
+.status-card, .panel { background: #fff; border: 1px solid #dce5df; border-radius: 16px; padding: 20px; margin: 16px 0; }
+.status-line { display: flex; align-items: center; gap: 10px; }
+.indicator { width: 10px; height: 10px; border-radius: 50%; background: #b7791f; }
+.indicator.online { background: #21865a; }
+.indicator.offline { background: #b54736; }
+.status-card p, .panel p { color: #58675f; line-height: 1.8; }
+h2 { margin-top: 0; font-size: 1.2rem; }
+h3 { font-size: 1rem; margin-top: 24px; }
+label { display: block; margin: 14px 0 8px; font-weight: 600; }
+textarea { width: 100%; resize: vertical; border: 1px solid #bac9bf; border-radius: 10px; padding: 12px; font: inherit; line-height: 1.8; }
+button { border: 0; border-radius: 10px; background: #174b3a; color: #fff; padding: 12px 18px; font: inherit; margin-top: 12px; cursor: pointer; }
+button:focus-visible, textarea:focus-visible { outline: 3px solid #8dbca4; outline-offset: 2px; }
+.notes-list { padding-right: 20px; line-height: 1.9; overflow-wrap: anywhere; }
+.notes-list li { padding: 4px 0; }
+#save-feedback { min-height: 1.5em; }
+footer { font-size: .85rem; text-align: center; }
