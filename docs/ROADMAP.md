@@ -35,7 +35,7 @@
 - [x] Owner-confirmed TalkBack basic operation.
 - [x] Verify weekday header and 1.3x font-scale behavior on a physical device at normal, maximum system font, and narrow portrait layout.
 - [x] Improve source semantics for separate today/selected announcements and mark date details as a heading.
-- [x] Allow vertical scrolling when the screen content exceeds the viewport.
+- [x] Keep the calendar screen fixed to the viewport; allow scrolling only inside the event list and long event-editor dialog content.
 - [ ] Approve and integrate a traceable Iranian holiday/occasion dataset.
 - [ ] Decide whether a Hijri method belongs in MVP and approve its source/convention.
 
