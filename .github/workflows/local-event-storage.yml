@@ -78,14 +78,32 @@ jobs:
 
       - name: Run Room database integration tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted runner has no usable KVM device; explicitly allow
+          # the emulator's software CPU translator instead of failing at launch.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          disable-linux-hw-accel: true
+          emulator-boot-timeout: 1200
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-snapshot -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: ./gradlew --stacktrace :app:connectedDebugAndroidTest
+
+      - name: Capture emulator diagnostics
+        if: always()
+        run: |
+          echo "=== ADB devices ==="
+          adb devices -l || true
+          echo "=== Emulator processes ==="
+          pgrep -af 'emulator|qemu' || true
+          echo "=== AVD configuration ==="
+          ls -la "$HOME/.android/avd" || true
+          echo "=== KVM availability ==="
+          if [ -e /dev/kvm ]; then ls -l /dev/kvm; else echo "/dev/kvm unavailable"; fi
 
       - name: Verify Room schema export
         run: |
