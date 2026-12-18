@@ -119,6 +119,7 @@ fun CalendarScreen(
                 EventSection(
                     date = eventDate,
                     repository = eventRepository,
+                    categoryRepository = categoryRepository,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else {
