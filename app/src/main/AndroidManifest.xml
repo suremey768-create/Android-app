@@ -34,7 +34,7 @@
         <receiver
             android:name=".notifications.JalaliDateNotificationReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.ruzhan.app.action.REFRESH_JALALI_DATE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
