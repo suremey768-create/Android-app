@@ -61,6 +61,7 @@ fun CalendarScreen(
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showCategoryManagement by remember { mutableStateOf(false) }
+    var showEventManagement by remember { mutableStateOf(false) }
     var visibleMonth by remember(today.year, today.month) {
         mutableStateOf(JalaliMonth(today.year, today.month))
     }
@@ -79,7 +80,13 @@ fun CalendarScreen(
         ),
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (showCategoryManagement) {
+        if (showEventManagement) {
+            EventManagementScreen(
+                eventRepository = eventRepository,
+                categoryRepository = categoryRepository,
+                onBack = { showEventManagement = false },
+            )
+        } else if (showCategoryManagement) {
             CategoryManagementScreen(
                 repository = categoryRepository,
                 onBack = { showCategoryManagement = false },
@@ -99,6 +106,7 @@ fun CalendarScreen(
                 },
                 onOpenAppearance = { showAppearanceDialog = true },
                 onOpenCategories = { showCategoryManagement = true },
+                onOpenEvents = { showEventManagement = true },
             )
             CalendarCard(
                 grid = grid,
@@ -158,6 +166,7 @@ private fun AppHeader(
     onReturnToToday: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenEvents: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -190,6 +199,9 @@ private fun AppHeader(
                 ) {
                     Text("امروز", fontWeight = FontWeight.SemiBold)
                 }
+            }
+            TextButton(onClick = onOpenEvents, modifier = Modifier.height(48.dp)) {
+                Text("رویدادها")
             }
             TextButton(onClick = onOpenCategories, modifier = Modifier.height(48.dp)) {
                 Text("دسته‌ها")
