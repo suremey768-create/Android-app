@@ -1,0 +1,39 @@
+name: Deploy PWA feasibility preview
+
+on:
+  push:
+    branches:
+      - feat/ruzhan-pwa-feasibility-spike
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ruzhan-pwa-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare static PWA artifact
+        run: |
+          mkdir -p site
+          cp index.html styles.css app.js sw.js manifest.webmanifest icon.svg site/
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
