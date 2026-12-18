@@ -216,6 +216,55 @@ class RuzhanDatabaseMigrationTest {
     }
 
     @Test
+    fun replacingHolidayDatasetRollsBackCompletelyOnInsertConflict() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.holidayDao()
+            val originalDataset = HolidayDatasetEntity(
+                datasetId = "original-1405",
+                jalaliYear = 1405,
+                sourceName = "مرکز تقویم مؤسسه ژئوفیزیک دانشگاه تهران",
+                sourceDocumentUrl = "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf",
+                retrievedAtEpochMillis = 1L,
+                sourceSha256 = "c".repeat(64),
+                verificationStatus = "CONTENT_REVIEWED",
+                rightsReviewStatus = "PENDING",
+            )
+            val originalHoliday = HolidayEntity(
+                id = "globally-unique-holiday-id",
+                datasetId = originalDataset.datasetId,
+                dateJdn = 2461126,
+                title = "مناسبت اصلی",
+                kind = "NATIONAL",
+                isPublicHoliday = true,
+                sourcePage = 3,
+            )
+            dao.replaceDataset(originalDataset, listOf(originalHoliday))
+
+            val replacement = originalDataset.copy(datasetId = "replacement-1405")
+            val conflictingHoliday = originalHoliday.copy(
+                datasetId = replacement.datasetId,
+                title = "مناسبت جایگزین",
+            )
+            var rejected = false
+            try {
+                dao.replaceDataset(replacement, listOf(conflictingHoliday))
+            } catch (_: Exception) {
+                rejected = true
+            }
+
+            assertTrue("Primary-key conflict must reject the replacement", rejected)
+            assertEquals(originalDataset, dao.getDataset(originalDataset.datasetId))
+            assertNull(dao.getDataset(replacement.datasetId))
+            assertEquals(listOf(originalHoliday), dao.getForDate(originalHoliday.dateJdn))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun recurrenceExceptionsSurviveSeriesUpdateAndCascadeOnSeriesDeletion() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
             .allowMainThreadQueries()
