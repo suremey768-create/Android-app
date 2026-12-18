@@ -205,9 +205,35 @@ class RuzhanDatabaseMigrationTest {
                     createdAt = 1, updatedAt = 1, categoryId = custom.id,
                 ),
             )
+            val recurringMaster = EventEntity(
+                id = "custom-series", title = "جلسه تکراری", description = null, dateJdn = 101,
+                eventType = "ALL_DAY", startMinute = null, endMinute = null,
+                createdAt = 2, updatedAt = 2, categoryId = custom.id,
+            )
+            database.recurrenceDao().createSeries(
+                recurringMaster,
+                RecurrenceSeriesEntity(
+                    eventId = recurringMaster.id, frequency = "DAILY", interval = 1,
+                    weekdaysMask = 0, endDateJdn = null, occurrenceCount = null,
+                ),
+            )
+            database.recurrenceDao().putException(
+                RecurrenceExceptionEntity(
+                    seriesEventId = recurringMaster.id, originalOccurrenceJdn = 102,
+                    exceptionType = "OVERRIDE", title = "جلسه جابه‌جا شده",
+                    description = null, dateJdn = 103, eventType = "ALL_DAY",
+                    startMinute = null, endMinute = null, categoryId = custom.id,
+                    createdAt = 2, updatedAt = 3,
+                ),
+            )
 
             assertTrue(categories.reassignEventsAndDelete(custom.id, "work"))
             assertEquals("work", database.eventDao().findById("categorized")?.categoryId)
+            assertEquals("work", database.eventDao().findById("custom-series")?.categoryId)
+            assertEquals(
+                "work",
+                database.recurrenceDao().getExceptions("custom-series").single().categoryId,
+            )
             assertEquals(0, categories.deleteCustomById("personal"))
         } finally {
             database.close()
