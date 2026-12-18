@@ -36,12 +36,14 @@ object EventReminderScheduler {
     private const val CHANNEL_ID = "event_reminders"
     private const val NOTIFICATION_ID_BASE = 42000
     private const val ACTION_SHOW = "com.ruzhan.app.action.SHOW_EVENT_REMINDER"
+    private const val ACTION_MAINTENANCE = "com.ruzhan.app.action.REFRESH_EVENT_REMINDERS"
     private const val MAX_PENDING_ALARMS = 400
     private const val HORIZON_DAYS = 366
 
     suspend fun reschedule(context: Context, database: RuzhanDatabase, nowMillis: Long = System.currentTimeMillis()) {
         val app = context.applicationContext
         cancelPrevious(app)
+        scheduleMaintenance(app, nowMillis)
         if (!hasPermission(app)) return
         createChannel(app)
         val reminderDao = database.reminderDao()
@@ -106,6 +108,24 @@ object EventReminderScheduler {
         }
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putStringSet(SCHEDULED_KEYS, scheduled).apply()
+    }
+
+    /**
+     * Rolls the 366-day scheduling window forward even when the user does not reopen the app.
+     * This is intentionally inexact and does not require the exact-alarm permission.
+     */
+    private fun scheduleMaintenance(context: Context, nowMillis: Long) {
+        val intent = Intent(context, EventReminderReceiver::class.java)
+            .setAction(ACTION_MAINTENANCE)
+            .setData(Uri.parse("ruzhan://event-reminder-maintenance"))
+        val pending = PendingIntent.getBroadcast(
+            context, 41999, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val nextMidnight = NextLocalMidnight.calculate(nowMillis, TimeZone.getDefault())
+        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP, nextMidnight, pending,
+        )
     }
 
     private fun cancelPrevious(context: Context) {
