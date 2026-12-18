@@ -49,6 +49,7 @@ import com.ruzhan.app.calendar.core.JalaliMonthGrid
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
+import com.ruzhan.app.data.local.ReminderDao
 
 private const val CALENDAR_MAX_FONT_SCALE = 1.3f
 
@@ -62,10 +63,14 @@ fun CalendarScreen(
     dateNotificationEnabled: Boolean,
     onDateNotificationToggle: (Boolean) -> Unit,
     onReminderScheduleChanged: () -> Unit,
+    reminderDao: ReminderDao,
+    notificationPermissionGranted: Boolean,
+    onRequestReminderNotificationPermission: () -> Unit,
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showCategoryManagement by remember { mutableStateOf(false) }
     var showEventManagement by remember { mutableStateOf(false) }
+    var showReminderPreferences by remember { mutableStateOf(false) }
     var visibleMonth by remember(today.year, today.month) {
         mutableStateOf(JalaliMonth(today.year, today.month))
     }
@@ -159,11 +164,21 @@ fun CalendarScreen(
             selectedMode = themeMode,
             dateNotificationEnabled = dateNotificationEnabled,
             onDateNotificationToggle = onDateNotificationToggle,
+            onOpenReminderPreferences = { showReminderPreferences = true },
             onDismiss = { showAppearanceDialog = false },
             onSelectMode = { mode ->
                 onThemeModeChange(mode)
                 showAppearanceDialog = false
             },
+        )
+    }
+    if (showReminderPreferences) {
+        ReminderPreferencesDialog(
+            reminderDao = reminderDao,
+            notificationPermissionGranted = notificationPermissionGranted,
+            onRequestNotificationPermission = onRequestReminderNotificationPermission,
+            onDismiss = { showReminderPreferences = false },
+            onSaved = onReminderScheduleChanged,
         )
     }
 }
@@ -227,6 +242,7 @@ private fun AppearanceDialog(
     selectedMode: RuzhanThemeMode,
     dateNotificationEnabled: Boolean,
     onDateNotificationToggle: (Boolean) -> Unit,
+    onOpenReminderPreferences: () -> Unit,
     onDismiss: () -> Unit,
     onSelectMode: (RuzhanThemeMode) -> Unit,
 ) {
@@ -238,6 +254,9 @@ private fun AppearanceDialog(
                 AppearanceOption("هماهنگ با دستگاه", RuzhanThemeMode.SYSTEM, selectedMode, onSelectMode)
                 AppearanceOption("روشن", RuzhanThemeMode.LIGHT, selectedMode, onSelectMode)
                 AppearanceOption("تاریک", RuzhanThemeMode.DARK, selectedMode, onSelectMode)
+                TextButton(onClick = onOpenReminderPreferences, modifier = Modifier.fillMaxWidth()) {
+                    Text("تنظیم یادآور رویدادها")
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
