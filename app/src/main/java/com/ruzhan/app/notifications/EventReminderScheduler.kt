@@ -185,10 +185,7 @@ object EventReminderScheduler {
         createChannel(context)
         val title = intent.getStringExtra("event_title").orEmpty().ifBlank { "یادآور رویداد" }
         val dateJdn = intent.getIntExtra("event_date_jdn", 0)
-        val dateText = runCatching {
-            val date = com.ruzhan.app.calendar.core.JalaliCalendarCandidate.fromJdn(dateJdn.toLong())
-            "${date.day} ${com.ruzhan.app.calendar.core.JalaliCalendarCandidate.MONTH_NAMES_FA[date.month - 1]} ${date.year}"
-        }.getOrDefault("")
+        val notificationContent = EventReminderNotificationContentFormatter.format(dateJdn, title)
         val open = PendingIntent.getActivity(
             context, NOTIFICATION_ID_BASE + title.hashCode(),
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -200,8 +197,9 @@ object EventReminderScheduler {
             Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
         }
         builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(title)
-            .setContentText(if (dateText.isBlank()) "زمان رویداد فرا رسیده است." else "یادآور رویداد · $dateText")
+            .setContentTitle(notificationContent.dateHeading)
+            .setContentText(notificationContent.eventTitle)
+            .setStyle(Notification.BigTextStyle().bigText(notificationContent.eventTitle))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
@@ -253,5 +251,24 @@ class EventReminderReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+}
+
+
+internal data class EventReminderNotificationContent(
+    val dateHeading: String,
+    val eventTitle: String,
+)
+
+internal object EventReminderNotificationContentFormatter {
+    fun format(dateJdn: Int, eventTitle: String): EventReminderNotificationContent {
+        val dateHeading = runCatching {
+            val date = com.ruzhan.app.calendar.core.JalaliCalendarCandidate.fromJdn(dateJdn.toLong())
+            JalaliDateNotificationFormatter.format(date)
+        }.getOrDefault("یادآور رویداد")
+        return EventReminderNotificationContent(
+            dateHeading = dateHeading,
+            eventTitle = eventTitle,
+        )
     }
 }
