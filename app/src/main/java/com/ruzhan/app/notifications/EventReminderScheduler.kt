@@ -42,9 +42,9 @@ object EventReminderScheduler {
 
     suspend fun reschedule(context: Context, database: RuzhanDatabase, nowMillis: Long = System.currentTimeMillis()) {
         val app = context.applicationContext
-        scheduleMaintenance(app, nowMillis)
         if (!hasPermission(app)) {
             cancelPrevious(app)
+            cancelMaintenance(app)
             return
         }
         createChannel(app)
@@ -54,8 +54,10 @@ object EventReminderScheduler {
         }
         if (!preferences.enabled) {
             cancelPrevious(app)
+            cancelMaintenance(app)
             return
         }
+        scheduleMaintenance(app, nowMillis)
 
         val allEvents = database.eventDao().observeAll().first()
         val settings = reminderDao.getAllSettings().associateBy { it.eventId }
@@ -127,16 +129,24 @@ object EventReminderScheduler {
      * This is intentionally inexact and does not require the exact-alarm permission.
      */
     private fun scheduleMaintenance(context: Context, nowMillis: Long) {
+        val nextMidnight = NextLocalMidnight.calculate(nowMillis, TimeZone.getDefault())
+        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP, nextMidnight, maintenancePendingIntent(context),
+        )
+    }
+
+    private fun cancelMaintenance(context: Context) {
+        context.getSystemService(AlarmManager::class.java)
+            .cancel(maintenancePendingIntent(context))
+    }
+
+    private fun maintenancePendingIntent(context: Context): PendingIntent {
         val intent = Intent(context, EventReminderReceiver::class.java)
             .setAction(ACTION_MAINTENANCE)
             .setData(Uri.parse("ruzhan://event-reminder-maintenance"))
-        val pending = PendingIntent.getBroadcast(
+        return PendingIntent.getBroadcast(
             context, 41999, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val nextMidnight = NextLocalMidnight.calculate(nowMillis, TimeZone.getDefault())
-        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP, nextMidnight, pending,
         )
     }
 
