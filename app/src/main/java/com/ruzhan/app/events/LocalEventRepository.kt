@@ -145,6 +145,38 @@ class LocalEventRepository(
         }
     }
 
+    /** Returns the canonical master row for editing an entire series. */
+    suspend fun getRecurringMaster(seriesId: String): CalendarEvent? {
+        val recurrence = recurrenceDao ?: return null
+        if (recurrence.findSeries(seriesId) == null) return null
+        return dao.findById(seriesId)?.toDomain()
+    }
+
+    /** Updates shared fields across every occurrence while retaining the rule and exceptions. */
+    suspend fun updateRecurringMaster(seriesId: String, draft: EventDraft): EventWriteResult {
+        val recurrence = recurrenceDao ?: return EventWriteResult.Failed
+        val series = recurrence.findSeries(seriesId) ?: return EventWriteResult.NotFound
+        val rule = try { series.toDomainRule() } catch (_: IllegalArgumentException) { return EventWriteResult.Failed }
+        return when (val result = updateRecurringSeries(seriesId, draft, rule)) {
+            is RecurrenceWriteResult.Saved -> EventWriteResult.Saved(result.event)
+            is RecurrenceWriteResult.Rejected -> EventWriteResult.Rejected(result.error)
+            RecurrenceWriteResult.NotFound -> EventWriteResult.NotFound
+            is RecurrenceWriteResult.Failed -> EventWriteResult.Failed
+        }
+    }
+
+    /** Edits only one occurrence, anchored to its immutable original JDN key. */
+    suspend fun updateRecurringOccurrence(seriesId: String, originalOccurrenceJdn: Int, draft: EventDraft): EventWriteResult =
+        when (val result = overrideOccurrence(seriesId, originalOccurrenceJdn, draft)) {
+            is RecurrenceWriteResult.Saved -> EventWriteResult.Saved(result.event)
+            is RecurrenceWriteResult.Rejected -> EventWriteResult.Rejected(result.error)
+            RecurrenceWriteResult.NotFound -> EventWriteResult.NotFound
+            is RecurrenceWriteResult.Failed -> EventWriteResult.Failed
+        }
+
+    /** Cancels only one occurrence. */
+    suspend fun deleteRecurringOccurrence(seriesId: String, originalOccurrenceJdn: Int): Boolean =
+        cancelOccurrence(seriesId, originalOccurrenceJdn) is RecurrenceWriteResult.Saved
     suspend fun deleteRecurringSeries(seriesId: String): Boolean =
         recurrenceDao?.deleteSeries(seriesId) ?: false
 
