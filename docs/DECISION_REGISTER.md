@@ -18,7 +18,7 @@
 | D-011 | Widgets | Post-MVP candidate | Proposed | MVP scope review |
 | D-012 | Minimum Android version | Not decided | Open | Compatibility research |
 | D-013 | Hijri calculation/source | Not decided | Open | Source and policy review |
-| D-014 | Holiday data source | Not decided | Open | Official source verification |
+| D-014 | Holiday data source | University of Tehran Institute of Geophysics Calendar Center; 1405 PDF selected by owner | Source selected; rights review open | Written reuse permission or documented legal basis for redistribution |
 | D-015 | Repository | Existing Android-app repository used as initial workspace | Provisional | Rename/move after owner confirmation |
 | D-016 | Initial market | Iran first; international-ready architecture retained | Confirmed by owner | Revisit after first-release validation |
 | D-017 | Android stack | Kotlin + Jetpack Compose, Gradle, AndroidX/Room candidate | Proposed pending production integration | Build or compatibility evidence changes trade-off |
