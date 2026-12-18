@@ -59,6 +59,7 @@ class LocalCategoryRepositoryTest {
             }
             return moved
         }
+        override suspend fun moveRecurrenceExceptionCategories(sourceId: String, targetId: String): Int = 0
         override suspend fun reassignEventsAndDelete(sourceId: String, targetId: String): Boolean {
             val source = rows[sourceId] ?: return false
             if (source.isBuiltIn || sourceId == targetId || targetId !in rows) return false
