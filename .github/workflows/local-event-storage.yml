@@ -96,6 +96,14 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: ./gradlew --stacktrace :app:connectedDebugAndroidTest
 
+      - name: Upload generated Room schema
+        uses: actions/upload-artifact@v7
+        with:
+          name: ruzhan-room-schema
+          path: app/schemas/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Verify Room schema export
         run: |
           set -euo pipefail
@@ -117,14 +125,6 @@ jobs:
               raise SystemExit("Expected Room database schema version 5.")
           print("Generated Room schema v5 matches the committed snapshot.")
           PY
-
-      - name: Upload generated Room schema
-        uses: actions/upload-artifact@v7
-        with:
-          name: ruzhan-room-schema
-          path: app/schemas/
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Upload JVM and Android test results
         if: always()
