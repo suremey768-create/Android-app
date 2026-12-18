@@ -68,7 +68,7 @@ class LocalEventRepository(
         fromJdn: Int?,
         throughJdn: Int?,
     ): Flow<List<CalendarEvent>> {
-        val filtered = dao.observeFiltered(query.trim(), categoryId, fromJdn, throughJdn)
+        val filtered = dao.observeFiltered(normalizePersianSearchText(query), categoryId, fromJdn, throughJdn)
         val recurrence = recurrenceDao ?: return filtered.map { rows -> rows.map { it.toDomain() } }
         return combine(filtered, recurrence.observeAllSeries()) { rows, seriesRows ->
             val seriesIds = seriesRows.mapTo(hashSetOf()) { it.eventId }
@@ -323,3 +323,13 @@ internal suspend fun <T> withStorageFailureFallback(
 } catch (_: Exception) {
     onFailure()
 }
+
+/** Normalizes common Arabic/Persian character variants for consistent title search. */
+internal fun normalizePersianSearchText(value: String): String =
+    value.trim()
+        .replace('ي', 'ی')
+        .replace('ى', 'ی')
+        .replace('ك', 'ک')
+        .replace('\u200C', ' ')
+        .replace(Regex("\\s+"), " ")
+        .trim()
