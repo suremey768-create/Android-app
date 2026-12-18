@@ -6,13 +6,19 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [EventEntity::class, CategoryEntity::class],
-    version = 2,
+    entities = [
+        EventEntity::class,
+        CategoryEntity::class,
+        RecurrenceSeriesEntity::class,
+        RecurrenceExceptionEntity::class,
+    ],
+    version = 3,
     exportSchema = true,
 )
 abstract class RuzhanDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun recurrenceDao(): RecurrenceDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -41,6 +47,55 @@ abstract class RuzhanDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_categories_sort_order ON categories(sort_order)",
+                )
+            }
+        }
+
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS recurrence_series (
+                        event_id TEXT NOT NULL,
+                        frequency TEXT NOT NULL,
+                        interval INTEGER NOT NULL,
+                        weekdays_mask INTEGER NOT NULL,
+                        end_date_jdn INTEGER,
+                        occurrence_count INTEGER,
+                        PRIMARY KEY(event_id),
+                        FOREIGN KEY(event_id) REFERENCES events(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS recurrence_exceptions (
+                        series_event_id TEXT NOT NULL,
+                        original_occurrence_jdn INTEGER NOT NULL,
+                        exception_type TEXT NOT NULL,
+                        title TEXT,
+                        description TEXT,
+                        date_jdn INTEGER,
+                        event_type TEXT,
+                        start_minute INTEGER,
+                        end_minute INTEGER,
+                        category_id TEXT,
+                        created_at INTEGER,
+                        updated_at INTEGER,
+                        PRIMARY KEY(series_event_id, original_occurrence_jdn),
+                        FOREIGN KEY(series_event_id) REFERENCES recurrence_series(event_id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(category_id) REFERENCES categories(id)
+                            ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS index_recurrence_exceptions_category_id
+                    ON recurrence_exceptions(category_id)
+                    """.trimIndent(),
                 )
             }
         }
