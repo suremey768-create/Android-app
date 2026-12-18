@@ -7,6 +7,7 @@ on:
     branches:
       - feature/local-event-storage
       - fix/event-date-selection
+      - feature/pre-release-calendar-enhancements
   workflow_dispatch:
 
 permissions:
