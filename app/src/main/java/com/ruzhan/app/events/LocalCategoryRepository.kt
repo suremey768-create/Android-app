@@ -29,6 +29,20 @@ class LocalCategoryRepository(
         return CategoryWriteResult.Saved(entity.toDomain())
     }
 
+    suspend fun updateCustom(id: String, name: String, colorArgb: Int): CategoryWriteResult {
+        val category = dao.findById(id) ?: return CategoryWriteResult.Rejected(CategoryValidationError.NOT_FOUND)
+        if (category.isBuiltIn) return CategoryWriteResult.Rejected(CategoryValidationError.BUILT_IN_PROTECTED)
+        val normalized = normalizeName(name) ?: return CategoryWriteResult.Rejected(
+            if (name.isBlank()) CategoryValidationError.EMPTY_NAME else CategoryValidationError.NAME_TOO_LONG,
+        )
+        if (hasDuplicate(normalized, excludingId = id)) {
+            return CategoryWriteResult.Rejected(CategoryValidationError.DUPLICATE_NAME)
+        }
+        val updated = category.copy(name = normalized, colorArgb = colorArgb)
+        dao.update(updated)
+        return CategoryWriteResult.Saved(updated.toDomain())
+    }
+
     suspend fun rename(id: String, name: String): CategoryWriteResult {
         val category = dao.findById(id) ?: return CategoryWriteResult.Rejected(CategoryValidationError.NOT_FOUND)
         if (category.isBuiltIn) return CategoryWriteResult.Rejected(CategoryValidationError.BUILT_IN_PROTECTED)
