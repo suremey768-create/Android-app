@@ -56,7 +56,10 @@ object RecurrenceCalculator {
 
         val result = ArrayList<Int>()
         var matchedCount = 0
-        var jdn = startDateJdn
+        // Without a count limit, occurrences before the requested window cannot affect
+        // the result. Start at the window boundary to avoid scanning years of history.
+        var jdn = if (rule.occurrenceCount == null) maxOf(startDateJdn, rangeStartJdn)
+            else startDateJdn
         while (jdn <= scanEnd) {
             val date = JalaliCalendarCandidate.fromJdn(jdn.toLong())
             val matches = when (rule.frequency) {
