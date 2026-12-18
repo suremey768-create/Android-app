@@ -17,6 +17,7 @@ import com.ruzhan.app.calendar.core.GregorianCalendarCore
 import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
 import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.data.local.RuzhanDatabaseProvider
+import com.ruzhan.app.events.HolidayRepository
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
 import com.ruzhan.app.notifications.JalaliDateNotification
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var eventRepository: LocalEventRepository
     private lateinit var categoryRepository: LocalCategoryRepository
+    private lateinit var holidayRepository: HolidayRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +70,7 @@ class MainActivity : ComponentActivity() {
         val database = RuzhanDatabaseProvider.get(applicationContext)
         eventRepository = LocalEventRepository(database.eventDao(), recurrenceDao = database.recurrenceDao())
         categoryRepository = LocalCategoryRepository(database.categoryDao())
+        holidayRepository = HolidayRepository(database.holidayDao())
         setContent {
             today?.let { currentDate ->
                 androidx.compose.runtime.CompositionLocalProvider(
@@ -80,6 +83,7 @@ class MainActivity : ComponentActivity() {
                             onThemeModeChange = ::saveThemeMode,
                             eventRepository = eventRepository,
                             categoryRepository = categoryRepository,
+                            holidayRepository = holidayRepository,
                             dateNotificationEnabled = dateNotificationEnabled,
                             onDateNotificationToggle = ::applyDateNotificationToggle,
                             onReminderScheduleChanged = ::rescheduleEventReminders,

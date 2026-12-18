@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import com.ruzhan.app.ui.theme.RuzhanThemeMode
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
 import com.ruzhan.app.data.local.ReminderDao
+import com.ruzhan.app.events.HolidayRepository
 
 private const val CALENDAR_MAX_FONT_SCALE = 1.3f
 
@@ -60,6 +62,7 @@ fun CalendarScreen(
     onThemeModeChange: (RuzhanThemeMode) -> Unit,
     eventRepository: LocalEventRepository,
     categoryRepository: LocalCategoryRepository,
+    holidayRepository: HolidayRepository,
     dateNotificationEnabled: Boolean,
     onDateNotificationToggle: (Boolean) -> Unit,
     onReminderScheduleChanged: () -> Unit,
@@ -376,7 +379,7 @@ private fun CalendarCard(
                 date = selectedDate ?: today,
                 isSelected = selectedDate != null && selectedDate != today,
             )
-            DateDetails(date = selectedDate ?: today)
+            DateDetails(date = selectedDate ?: today, holidayRepository = holidayRepository)
             WeekdayHeader()
             MonthDays(grid, today, selectedDate, onSelectDay)
         }
@@ -421,7 +424,10 @@ private fun DateSummary(
 
 
 @Composable
-private fun DateDetails(date: JalaliDate) {
+private fun DateDetails(date: JalaliDate, holidayRepository: HolidayRepository) {
+    val dateJdn = remember(date) { JalaliCalendarCandidate.toJdn(date.year, date.month, date.day).toInt() }
+    val holidaysFlow = remember(holidayRepository, dateJdn) { holidayRepository.observeForDate(dateJdn) }
+    val holidays by holidaysFlow.collectAsState(initial = emptyList())
     val gregorian = JalaliGregorianConverter.toGregorian(date)
     val weekday = JalaliCalendarCandidate.WEEKDAY_NAMES_FA[
         JalaliCalendarCandidate.dayOfWeek(date.year, date.month, date.day)
@@ -452,6 +458,36 @@ private fun DateDetails(date: JalaliDate) {
             )
             DateDetailRow(label = "روز هفته", value = weekday)
             DateDetailRow(label = "معادل میلادی", value = gregorianLabel)
+            if (holidays.isNotEmpty()) {
+                Text(
+                    text = "مناسبت‌ها",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                holidays.forEach { holiday ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = holiday.title,
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (holiday.isPublicHoliday) {
+                            Text(
+                                text = "تعطیل رسمی",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

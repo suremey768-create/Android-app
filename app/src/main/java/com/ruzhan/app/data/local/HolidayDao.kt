@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface HolidayDao {
@@ -13,6 +14,16 @@ interface HolidayDao {
 
     @Query("SELECT * FROM holidays WHERE date_jdn = :dateJdn ORDER BY title")
     suspend fun getForDate(dateJdn: Int): List<HolidayEntity>
+
+    @Query("""
+        SELECT h.* FROM holidays AS h
+        INNER JOIN holiday_datasets AS d ON d.dataset_id = h.dataset_id
+        WHERE h.date_jdn = :dateJdn
+          AND d.verification_status = 'CONTENT_REVIEWED'
+          AND d.rights_review_status = 'CLEARED'
+        ORDER BY h.is_public_holiday DESC, h.title
+    """)
+    fun observeApprovedForDate(dateJdn: Int): Flow<List<HolidayEntity>>
 
     @Query("SELECT * FROM holiday_datasets ORDER BY jalali_year DESC")
     suspend fun getDatasets(): List<HolidayDatasetEntity>

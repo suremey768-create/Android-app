@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -133,6 +134,42 @@ class RuzhanDatabaseMigrationTest {
         } finally {
             migrated.close()
             context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun holidaysAreVisibleOnlyAfterContentAndRightsReview() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.holidayDao()
+            val dataset = HolidayDatasetEntity(
+                datasetId = "official-1405",
+                jalaliYear = 1405,
+                sourceName = "مرکز تقویم مؤسسه ژئوفیزیک دانشگاه تهران",
+                sourceDocumentUrl = "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf",
+                retrievedAtEpochMillis = 1L,
+                sourceSha256 = null,
+                verificationStatus = "CONTENT_REVIEWED",
+                rightsReviewStatus = "PENDING",
+            )
+            val holiday = HolidayEntity(
+                id = "holiday-1405-01-01",
+                datasetId = dataset.datasetId,
+                dateJdn = 2461126,
+                title = "مناسبت آزمایشی",
+                kind = "NATIONAL",
+                isPublicHoliday = true,
+                sourcePage = 3,
+            )
+            dao.replaceDataset(dataset, listOf(holiday))
+            assertTrue(dao.observeApprovedForDate(holiday.dateJdn).first().isEmpty())
+
+            dao.replaceDataset(dataset.copy(rightsReviewStatus = "CLEARED"), listOf(holiday))
+            assertEquals(listOf(holiday), dao.observeApprovedForDate(holiday.dateJdn).first())
+        } finally {
+            database.close()
         }
     }
 
