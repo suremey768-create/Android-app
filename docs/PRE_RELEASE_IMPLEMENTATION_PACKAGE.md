@@ -179,4 +179,7 @@ Do not begin a later batch while an earlier batch's exit gate is failing.
 - Events can be edited (including Jalali date and category) or deleted with confirmation.
 - Calendar event creation/editing now supports category assignment; unassigned events remain supported.
 - Invalid date-range input produces no results rather than silently dropping the filter.
-- Automated validation is pending for the latest Batch C commit. Physical-device testing remains deferred until the complete pre-release package.
+- Latest Batch C commit: `d6f394c0c9488c28c9b247813696c722993126a2`.
+- Local Event Storage Validation passed (run `50331297421`); Room schema export, JVM tests, and lint passed.
+- Android Debug Build passed (run `50331297370`); JVM tests, lint, stable signing, APK signature verification, and artifact upload passed.
+- Batch C exit gate is satisfied for automated CI. Physical-device verification remains deferred until the complete pre-release package.
