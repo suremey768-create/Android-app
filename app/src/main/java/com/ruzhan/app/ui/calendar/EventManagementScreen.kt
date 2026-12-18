@@ -33,6 +33,7 @@ import com.ruzhan.app.events.EventCategory
 import com.ruzhan.app.events.LocalCategoryRepository
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.data.local.ReminderDao
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -132,15 +133,18 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
                 TextButton(onClick = {
                     deleting = null
                     scope.launch {
-                        runCatching {
-                            if (event.recurrenceSeriesId != null) {
+                        try {
+                            val deleted = if (event.recurrenceSeriesId != null) {
                                 eventRepository.deleteRecurringSeries(event.recurrenceSeriesId)
                             } else {
                                 eventRepository.delete(event.id)
                             }
+                            if (!deleted) message = "رویداد پیدا نشد." else onReminderScheduleChanged()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            message = "حذف رویداد انجام نشد."
                         }
-                            .onSuccess { if (!it) message = "رویداد پیدا نشد." else onReminderScheduleChanged() }
-                            .onFailure { message = "حذف رویداد انجام نشد." }
                     }
                 }) { Text("حذف") }
             },
