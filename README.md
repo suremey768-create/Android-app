@@ -40,4 +40,4 @@ Source control and project coordination use GitHub. Routine development, checks,
 - Complex subscription infrastructure before core product validation.
 
 ## Current status
-No application code has been added yet. This repository currently contains the provisional Phase 0 documentation only.
+A minimal PWA feasibility scaffold is now present on `feat/ruzhan-pwa-feasibility-spike`. It includes a Persian RTL shell, service-worker caching, a manifest, and an IndexedDB note test path. It has not yet been deployed or validated on a physical Android device; see [PWA Feasibility Spike](docs/PWA_FEASIBILITY_SPIKE.md).
