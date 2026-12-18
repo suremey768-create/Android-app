@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b3a">
+  <meta name="description" content="نمونه فنی روژان برای آزمون نصب‌پذیری و کارکرد آفلاین">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>روژان | نمونه فنی PWA</title>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">آزمون فنی · نسخه آزمایشی</p>
+      <h1>روژان</h1>
+      <p class="subtitle">نمونهٔ نصب‌پذیر و آفلاین‌محور</p>
+    </header>
+
+    <section class="status-card" aria-live="polite">
+      <div class="status-line">
+        <span id="connection-indicator" class="indicator"></span>
+        <strong id="connection-status">وضعیت اتصال در حال بررسی…</strong>
+      </div>
+      <p id="install-status">وضعیت نصب: هنوز بررسی نشده</p>
+      <p id="storage-status">وضعیت ذخیره‌سازی: در حال بررسی…</p>
+      <p id="today"></p>
+    </section>
+
+    <section class="panel">
+      <h2>آزمون ذخیره‌سازی محلی</h2>
+      <p>این یادداشت فقط روی همین دستگاه و در مرورگر ذخیره می‌شود.</p>
+      <form id="note-form">
+        <label for="note-input">یادداشت آزمایشی</label>
+        <textarea id="note-input" maxlength="300" rows="3" required placeholder="مثلاً: جلسه ساعت ۱۰"></textarea>
+        <button type="submit">ذخیره روی دستگاه</button>
+      </form>
+      <p id="save-feedback" role="status"></p>
+      <h3>یادداشت‌های ذخیره‌شده</h3>
+      <ul id="notes-list" class="notes-list"></ul>
+      <p id="empty-state">هنوز یادداشتی ذخیره نشده است.</p>
+    </section>
+
+    <footer>
+      <p>این صفحه صرفاً نمونهٔ فنی است؛ هنوز موتور تقویم یا یادآور واقعی ندارد.</p>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
