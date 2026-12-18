@@ -230,7 +230,7 @@ class RuzhanDatabaseMigrationTest {
                 retrievedAtEpochMillis = 1L,
                 sourceSha256 = "c".repeat(64),
                 verificationStatus = "CONTENT_REVIEWED",
-                rightsReviewStatus = "PENDING",
+                rightsReviewStatus = "CLEARED",
             )
             val originalHoliday = HolidayEntity(
                 id = "globally-unique-holiday-id",
@@ -258,7 +258,7 @@ class RuzhanDatabaseMigrationTest {
             assertTrue("Primary-key conflict must reject the replacement", rejected)
             assertEquals(originalDataset, dao.getDataset(originalDataset.datasetId))
             assertNull(dao.getDataset(replacement.datasetId))
-            assertEquals(listOf(originalHoliday), dao.getForDate(originalHoliday.dateJdn))
+            assertEquals(listOf(originalHoliday), dao.observeApprovedForDate(originalHoliday.dateJdn).first())
         } finally {
             database.close()
         }
