@@ -51,7 +51,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
     val dateJdn = remember(date) {
         JalaliCalendarCandidate.toJdn(date.year, date.month, date.day).toInt()
     }
-    val eventsFlow = remember(repository, dateJdn) { repository.observeForDate(dateJdn) }
+    val eventsFlow = remember(repository, dateJdn) { repository.observeCalendarForDate(dateJdn) }
     val events by eventsFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var editorEvent by remember { mutableStateOf<CalendarEvent?>(null) }
@@ -88,15 +88,22 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                     items(events, key = { it.id }) { event ->
                         Surface(
                             modifier = Modifier.fillMaxWidth().clickable {
-                                editorEvent = event
-                                showEditor = true
-                                message = null
+                                if (event.recurrenceSeriesId != null) {
+                                    message = "این رویداد بخشی از یک سری تکرارشونده است؛ ویرایش و حذف سری در مرحله بعد فعال می‌شود."
+                                } else {
+                                    editorEvent = event
+                                    showEditor = true
+                                    message = null
+                                }
                             },
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.surface,
                         ) {
                             Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(event.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                if (event.recurrenceSeriesId != null) {
+                                    Text("تکرارشونده", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                }
                                 Text(
                                     if (event.type == EventType.ALL_DAY) "تمام‌روز" else formatEventTime(event),
                                     style = MaterialTheme.typography.labelMedium,
