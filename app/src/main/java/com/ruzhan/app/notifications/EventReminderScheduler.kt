@@ -154,7 +154,18 @@ object EventReminderScheduler {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BASE + intent.getStringExtra("reminder_key").hashCode(), builder.build())
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        runCatching {
+            NotificationManagerCompat.from(context).notify(
+                NOTIFICATION_ID_BASE + intent.getStringExtra("reminder_key").hashCode(),
+                builder.build(),
+            )
+        }
     }
 
     private fun createChannel(context: Context) {
