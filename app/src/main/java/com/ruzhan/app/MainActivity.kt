@@ -20,6 +20,10 @@ import com.ruzhan.app.data.local.RuzhanDatabaseProvider
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
 import com.ruzhan.app.notifications.JalaliDateNotification
+import com.ruzhan.app.notifications.EventReminderScheduler
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.ruzhan.app.ui.calendar.CalendarScreen
 import com.ruzhan.app.ui.theme.RuzhanTheme
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
@@ -82,6 +86,9 @@ class MainActivity : ComponentActivity() {
         refreshToday()
         dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
         JalaliDateNotification.refresh(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            EventReminderScheduler.reschedule(applicationContext, RuzhanDatabaseProvider.get(applicationContext))
+        }
     }
 
     private fun applyDateNotificationToggle(enabled: Boolean) {

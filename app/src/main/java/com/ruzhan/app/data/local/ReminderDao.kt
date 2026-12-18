@@ -17,6 +17,12 @@ interface ReminderDao {
     @Query("SELECT * FROM reminder_preferences WHERE id = 1 LIMIT 1")
     suspend fun getPreferences(): ReminderPreferencesEntity?
 
+    @Query("SELECT * FROM event_reminder_settings ORDER BY event_id")
+    suspend fun getAllSettings(): List<EventReminderSettingsEntity>
+
+    @Query("SELECT * FROM event_reminders ORDER BY event_id, sort_order, id")
+    suspend fun getAllReminders(): List<EventReminderEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putPreferences(preferences: ReminderPreferencesEntity)
 

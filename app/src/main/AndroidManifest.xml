@@ -19,6 +19,19 @@
             </intent-filter>
         </activity>
         <receiver
+            android:name=".notifications.EventReminderReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.ruzhan.app.action.SHOW_EVENT_REMINDER" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
             android:name=".notifications.JalaliDateNotificationReceiver"
             android:enabled="true"
             android:exported="true">
