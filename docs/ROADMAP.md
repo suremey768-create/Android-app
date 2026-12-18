@@ -11,21 +11,22 @@
 - [ ] Owner review and approval of the charter.
 - [ ] Resolve high-impact open questions.
 
-**Exit gate:** MVP scope, date-data policy, and cloud build workflow are approved.
+**Exit gate:** MVP scope, date-data policy, and the web-first/PWA-then-Android delivery direction are approved.
 
-## Phase 1 — Feasibility spikes
-- [ ] Build a minimal Android app in the selected cloud workflow.
-- [ ] Produce a repeatable debug APK or equivalent installable artifact.
-- [ ] Inspect and compare Android ICU, pinned ICU4J, and pure Kotlin MIT candidate implementations.
-- [ ] Verify candidate source, commit history, tests, and exact license obligations.
-- [ ] Build an independent Iran-relevant date-conversion corpus covering Nowruz, month boundaries, leap years, and round trips.
-- [ ] Compare candidate engines over every date in the supported test window.
-- [ ] Build a minimal cloud Android app and produce a repeatable debug APK.
-- [ ] Verify real-device notifications, permission denial, reboot/rescheduling, and time-zone changes.
-- [ ] Review exact-alarm permission and target distribution policy before choosing reminder strategy.
-- [ ] Select minimum Android version based on reach and compatibility evidence.
+## Phase 1 — PWA and platform feasibility
 
-**Exit gate:** A reproducible cloud build exists; the Jalali engine is selected only after reference tests and license review; reminder limitations are documented.
+- [ ] Select and pin the initial web toolchain after a minimal proof-of-build (TypeScript/React/Vite/Tailwind are candidates, not yet locked).
+- [ ] Create a minimal responsive PWA with manifest and service worker.
+- [ ] Verify installability on supported Android browsers.
+- [ ] Verify offline startup and core navigation after first load.
+- [ ] Test IndexedDB persistence, schema migration, storage quota/persistence behavior, and export/restore design.
+- [ ] Add automated unit and browser tests (Vitest/Playwright candidates).
+- [ ] Compare Jalali engine candidates against an independent Iran-relevant reference corpus and review exact licenses.
+- [ ] Evaluate Capacitor by packaging the minimal PWA and producing a repeatable Android artifact in cloud CI.
+- [ ] Verify native Android notifications, permission denial, reboot/rescheduling, app updates, and time-zone changes on a physical device.
+- [ ] Decide the minimum supported Android/browser versions and first distribution channel.
+
+**Exit gate:** A reproducible PWA build works offline; Android packaging produces an installable artifact; platform reminder limits and storage behavior are documented.
 
 ## Phase 2 — Calendar foundation
 - [ ] Implement the isolated calendar/date module.
