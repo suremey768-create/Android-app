@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,15 +64,14 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
         }
         OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text("جست‌وجو در عنوان") }, singleLine = true)
         Text("فیلتر دسته", style = MaterialTheme.typography.labelLarge)
-        LazyColumn(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-            item {
-                Row {
-                    TextButton(onClick = { categoryId = null }) { Text(if (categoryId == null) "✓ همه" else "همه") }
-                    categories.forEach { item ->
-                        TextButton(onClick = { categoryId = if (categoryId == item.id) null else item.id }) {
-                            Text((if (categoryId == item.id) "✓ " else "") + item.name)
-                        }
-                    }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TextButton(onClick = { categoryId = null }) { Text(if (categoryId == null) "✓ همه" else "همه") }
+            categories.forEach { item ->
+                TextButton(onClick = { categoryId = if (categoryId == item.id) null else item.id }) {
+                    Text((if (categoryId == item.id) "✓ " else "") + item.name)
                 }
             }
         }
