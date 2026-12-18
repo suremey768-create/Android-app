@@ -44,10 +44,13 @@ class RecurrenceOccurrenceExpanderTest {
             updatedAt = 21L,
         )
         val events = RecurrenceOccurrenceExpander.forDate(master, series, listOf(override), movedTo)
-        assertEquals(1, events.size)
-        assertEquals(movedTo, events.single().dateJdn)
-        assertEquals(original, events.single().originalOccurrenceJdn)
-        assertTrue(events.single().isRecurrenceOverride)
+        // The moved occurrence coexists with the independently scheduled occurrence on movedTo.
+        assertEquals(2, events.size)
+        val moved = events.single { it.isRecurrenceOverride }
+        assertEquals(movedTo, moved.dateJdn)
+        assertEquals(original, moved.originalOccurrenceJdn)
+        assertEquals("جلسه جابه‌جا شده", moved.title)
+        assertTrue(events.any { !it.isRecurrenceOverride && it.originalOccurrenceJdn == movedTo })
     }
 
     @Test fun movedOverrideDoesNotRemainOnOriginalDate() {
