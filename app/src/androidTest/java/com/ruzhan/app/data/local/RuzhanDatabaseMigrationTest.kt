@@ -194,6 +194,8 @@ class RuzhanDatabaseMigrationTest {
             val invalidDatasets = listOf(
                 valid.copy(sourceDocumentUrl = "https://calendar.ut.ac.ir.attacker.example/calendar.pdf"),
                 valid.copy(sourceDocumentUrl = "https://user@calendar.ut.ac.ir/calendar.pdf"),
+                valid.copy(sourceDocumentUrl = "https:/calendar.ut.ac.ir/calendar.pdf"),
+                valid.copy(sourceDocumentUrl = "//calendar.ut.ac.ir/calendar.pdf"),
                 valid.copy(sourceSha256 = "not-a-sha256"),
                 valid.copy(sourceSha256 = null),
                 valid.copy(retrievedAtEpochMillis = 0L),
