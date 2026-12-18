@@ -4,6 +4,7 @@ import com.ruzhan.app.data.local.EventEntity
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -15,8 +16,27 @@ class LocalEventRepositoryTest {
     private class FakeDao : EventDao {
         private val data = linkedMapOf<String, EventEntity>()
         private val streams = mutableMapOf<Int, MutableStateFlow<List<EventEntity>>>()
+        private val allEvents = MutableStateFlow(sortedAll())
+
         override fun observeForDate(dateJdn: Int): Flow<List<EventEntity>> =
             streams.getOrPut(dateJdn) { MutableStateFlow(list(dateJdn)) }
+
+        override fun observeAll(): Flow<List<EventEntity>> = allEvents
+
+        override fun observeFiltered(
+            query: String,
+            categoryId: String?,
+            fromJdn: Int?,
+            throughJdn: Int?,
+        ): Flow<List<EventEntity>> = observeAll().map { events ->
+            events.filter { event ->
+                (query.isEmpty() || event.title.contains(query, ignoreCase = true)) &&
+                    (categoryId == null || event.categoryId == categoryId) &&
+                    (fromJdn == null || event.dateJdn >= fromJdn) &&
+                    (throughJdn == null || event.dateJdn <= throughJdn)
+            }
+        }
+
         override suspend fun getForDate(dateJdn: Int) = list(dateJdn)
         override suspend fun findById(id: String) = data[id]
         override suspend fun insert(event: EventEntity) {
@@ -36,11 +56,20 @@ class LocalEventRepositoryTest {
             publish(old.dateJdn)
             return 1
         }
-        private fun list(day: Int) = data.values.filter { it.dateJdn == day }.sortedWith(
-            compareBy<EventEntity> { if (it.eventType == "ALL_DAY") 0 else 1 }
-                .thenBy { it.startMinute ?: -1 }.thenBy { it.createdAt }.thenBy { it.id },
+        private fun sortedAll() = data.values.sortedWith(
+            compareBy<EventEntity> { it.dateJdn }
+                .thenBy { if (it.eventType == "ALL_DAY") 0 else 1 }
+                .thenBy { it.startMinute ?: -1 }
+                .thenBy { it.createdAt }
+                .thenBy { it.id },
         )
-        private fun publish(day: Int) { streams[day]?.value = list(day) }
+
+        private fun list(day: Int) = sortedAll().filter { it.dateJdn == day }
+
+        private fun publish(day: Int) {
+            streams[day]?.value = list(day)
+            allEvents.value = sortedAll()
+        }
     }
 
     private val day = EventValidator.MIN_DATE_JDN
