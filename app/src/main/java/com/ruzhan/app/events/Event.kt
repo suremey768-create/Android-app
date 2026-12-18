@@ -9,6 +9,7 @@ data class EventDraft(
     val type: EventType,
     val startMinute: Int? = null,
     val endMinute: Int? = null,
+    val categoryId: String? = null,
 )
 
 data class CalendarEvent(
@@ -21,6 +22,7 @@ data class CalendarEvent(
     val endMinute: Int?,
     val createdAt: Long,
     val updatedAt: Long,
+    val categoryId: String? = null,
 )
 
 enum class EventValidationError {
