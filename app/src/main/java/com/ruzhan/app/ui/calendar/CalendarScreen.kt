@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -81,9 +79,8 @@ fun CalendarScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             AppHeader(onOpenAppearance = { showAppearanceDialog = true })
             CalendarCard(
@@ -105,7 +102,27 @@ fun CalendarScreen(
                     selectedDate = null
                 },
             )
-            EventSection(date = selectedDate ?: today, repository = eventRepository)
+            val eventDate = selectedDate
+            if (eventDate != null) {
+                EventSection(
+                    date = eventDate,
+                    repository = eventRepository,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Text(
+                        text = "برای مشاهده یا ثبت رویداد، ابتدا یک روز از تقویم را انتخاب کنید.",
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
     }
@@ -214,17 +231,17 @@ private fun CalendarCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().height(40.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
                     onClick = onPrevious,
                     enabled = previousMonth != null,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "ماه قبل" },
+                    modifier = Modifier.size(40.dp).semantics { contentDescription = "ماه قبل" },
                 ) {
                     Text(
                         text = "›",
@@ -281,12 +298,12 @@ private fun DateSummary(
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(
-                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 3.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
@@ -304,7 +321,7 @@ private fun DateSummary(
             if (showReturnToToday) {
                 TextButton(
                     onClick = onReturnToToday,
-                    modifier = Modifier.height(48.dp).semantics {
+                    modifier = Modifier.height(40.dp).semantics {
                         contentDescription = "بازگشت به تاریخ امروز"
                     },
                 ) {
@@ -336,8 +353,8 @@ private fun DateDetails(date: JalaliDate) {
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = "جزئیات تاریخ",
@@ -398,7 +415,7 @@ private fun WeekdayHeader() {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(28.dp)
                     .semantics { contentDescription = weekday },
                 contentAlignment = Alignment.Center,
             ) {
@@ -430,7 +447,7 @@ private fun MonthDays(
         grid.cells.chunked(JalaliMonthGrid.DAYS_PER_WEEK).forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEachIndexed { weekdayIndex, day ->
-                    val cellModifier = Modifier.weight(1f).height(48.dp)
+                    val cellModifier = Modifier.weight(1f).height(38.dp)
                     if (day == null) {
                         Box(modifier = cellModifier)
                     } else {

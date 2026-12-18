@@ -1,7 +1,7 @@
 # Decision Register
 
 **Status:** Provisional  
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 
 | ID | Decision | Current position | Status | Revisit when |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@
 | D-018 | Jalali engine | Pure Kotlin MIT-derived implementation selected under ADR-003; range 1178–3000 AP | Accepted with constraints | New independent evidence, license change, or range change |
 | D-019 | Reminder scheduling | Permission-aware; exact alarms only if justified and policy-eligible | Proposed | Distribution channel and reminder requirements confirmed |
 | D-020 | Room/KSP toolchain experiment | Room 2.8.5 and KSP 2.3.15 generated/compiled successfully in isolated spike | Verified experiment; not production acceptance | Production runtime/migration/device tests are completed |
+| D-021 | Persistent Jalali date notification | Optional ongoing low-importance notification, off by default; no exact-alarm permission | Accepted for implementation under ADR-005 | Device testing reveals unacceptable visibility, battery, or OEM limitations |
 
 ## D-018 evidence note
 

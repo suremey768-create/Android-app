@@ -5,16 +5,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ruzhan.app.calendar.core.JalaliCalendarCandidate
 import com.ruzhan.app.calendar.core.JalaliDate
@@ -42,7 +46,7 @@ import com.ruzhan.app.events.LocalEventRepository
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EventSection(date: JalaliDate, repository: LocalEventRepository) {
+internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, modifier: Modifier = Modifier) {
     val dateJdn = remember(date) {
         JalaliCalendarCandidate.toJdn(date.year, date.month, date.day).toInt()
     }
@@ -55,13 +59,13 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository) {
     var message by remember { mutableStateOf<String?>(null) }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -74,27 +78,32 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository) {
                 }
             }
             if (events.isEmpty()) {
-                Text("برای این روز هنوز رویدادی ثبت نشده است.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("برای این روز هنوز رویدادی ثبت نشده است.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 4.dp))
             } else {
-                events.forEach { event ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            editorEvent = event
-                            showEditor = true
-                            message = null
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                    ) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(event.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(
-                                if (event.type == EventType.ALL_DAY) "تمام‌روز" else formatEventTime(event),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            event.description?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(events, key = { it.id }) { event ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                editorEvent = event
+                                showEditor = true
+                                message = null
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                        ) {
+                            Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(event.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text(
+                                    if (event.type == EventType.ALL_DAY) "تمام‌روز" else formatEventTime(event),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                event.description?.takeIf { it.isNotBlank() }?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -151,9 +160,28 @@ private fun EventEditorDialog(
     var type by remember(event?.id) { mutableStateOf(event?.type ?: EventType.ALL_DAY) }
     var start by remember(event?.id) { mutableStateOf(event?.startMinute?.let(::formatMinute).orEmpty()) }
     var end by remember(event?.id) { mutableStateOf(event?.endMinute?.let(::formatMinute).orEmpty()) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    if (showStartPicker) {
+        EventTimePickerDialog(
+            title = "انتخاب ساعت شروع",
+            initialValue = start,
+            onDismiss = { showStartPicker = false },
+            onConfirm = { value -> start = value; showStartPicker = false; error = null },
+        )
+    }
+    if (showEndPicker) {
+        EventTimePickerDialog(
+            title = "انتخاب ساعت پایان",
+            initialValue = end,
+            onDismiss = { showEndPicker = false },
+            onConfirm = { value -> end = value; showEndPicker = false; error = null },
+        )
+    }
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -179,18 +207,12 @@ private fun EventEditorDialog(
                     Text("زمان‌دار")
                 }
                 if (type == EventType.TIMED) {
-                    OutlinedTextField(
-                        value = start, onValueChange = { start = it; error = null },
-                        label = { Text("ساعت شروع (مثلاً 09:30)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = end, onValueChange = { end = it; error = null },
-                        label = { Text("ساعت پایان (اختیاری)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    OutlinedButton(onClick = { showStartPicker = true; error = null }, modifier = Modifier.fillMaxWidth()) {
+                        Text("ساعت شروع: ${start.ifBlank { "انتخاب ساعت" }}")
+                    }
+                    OutlinedButton(onClick = { showEndPicker = true; error = null }, modifier = Modifier.fillMaxWidth()) {
+                        Text("ساعت پایان: ${end.ifBlank { "اختیاری - انتخاب ساعت" }}")
+                    }
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
@@ -233,6 +255,32 @@ private fun EventEditorDialog(
                 TextButton(enabled = !saving, onClick = onDismiss) { Text("انصراف") }
             }
         },
+    )
+}
+
+@Composable
+private fun EventTimePickerDialog(
+    title: String,
+    initialValue: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    val initialMinute = parseMinute(initialValue)
+    val pickerState = rememberTimePickerState(
+        initialHour = initialMinute?.div(60) ?: 9,
+        initialMinute = initialMinute?.rem(60) ?: 0,
+        is24Hour = true,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { TimePicker(state = pickerState) },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm("%02d:%02d".format(pickerState.hour, pickerState.minute))
+            }) { Text("تأیید") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } },
     )
 }
 
