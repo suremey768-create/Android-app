@@ -274,7 +274,7 @@ private fun AppearanceDialog(
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
-                            text = "اعلان بی‌صدا و دائمی؛ برای به‌روزرسانی تاریخ از زمان‌بندی تقریبی استفاده می‌شود.",
+                            text = "اعلان بی‌صدا و دائمی؛ به‌روزرسانی با زمان‌بندی تقریبی انجام می‌شود. در Android 13 و جدیدتر، نمایش آن به مجوز اعلان‌های برنامه نیاز دارد.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
