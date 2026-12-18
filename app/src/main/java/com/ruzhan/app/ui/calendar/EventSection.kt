@@ -109,6 +109,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                     items(events, key = { it.id }) { event ->
                         Surface(
                             modifier = Modifier.fillMaxWidth().clickable {
+                                allowRecurrenceCreation = false
                                 if (event.recurrenceSeriesId != null) {
                                     recurrenceActionEvent = event
                                     message = null
@@ -174,13 +175,16 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
             },
             onSaved = {
                 showEditor = false
+                allowRecurrenceCreation = false
                 editingSeriesId = null
                 editingOccurrence = null
                 message = null
             },
             onDelete = if (editorEvent != null) ({
                 if (editingSeriesId != null || editingOccurrence != null) {
-                    recurrenceDeleteEvent = editingOccurrence ?: editorEvent
+                    recurrenceDeleteEvent = if (editingSeriesId != null) {
+                        editorEvent!!.copy(recurrenceSeriesId = editingSeriesId, originalOccurrenceJdn = editorEvent!!.dateJdn)
+                    } else editingOccurrence ?: editorEvent
                     recurrenceDeleteWholeSeries = editingSeriesId != null
                 } else deleteEvent = editorEvent
                 showEditor = false
