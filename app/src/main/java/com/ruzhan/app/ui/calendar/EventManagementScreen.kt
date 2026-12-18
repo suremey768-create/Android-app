@@ -32,10 +32,11 @@ import com.ruzhan.app.events.CalendarEvent
 import com.ruzhan.app.events.EventCategory
 import com.ruzhan.app.events.LocalCategoryRepository
 import com.ruzhan.app.events.LocalEventRepository
+import com.ruzhan.app.data.local.ReminderDao
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EventManagementScreen(eventRepository: LocalEventRepository, categoryRepository: LocalCategoryRepository, onReminderScheduleChanged: () -> Unit, onBack: () -> Unit) {
+internal fun EventManagementScreen(eventRepository: LocalEventRepository, categoryRepository: LocalCategoryRepository, reminderDao: ReminderDao, onReminderScheduleChanged: () -> Unit, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var categoryId by remember { mutableStateOf<String?>(null) }
     var fromText by remember { mutableStateOf("") }
@@ -103,6 +104,7 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
     editing?.let { event ->
         EventEditorDialog(
             dateJdn = event.dateJdn, event = event, categoryRepository = categoryRepository,
+            reminderDao = reminderDao,
             onDismiss = { editing = null },
             onSave = { draft ->
                 if (event.recurrenceSeriesId != null) {

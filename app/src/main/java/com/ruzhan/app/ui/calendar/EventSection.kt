@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,12 +47,18 @@ import com.ruzhan.app.events.EventWriteResult
 import com.ruzhan.app.events.RecurrenceFrequency
 import com.ruzhan.app.events.RecurrenceRule
 import com.ruzhan.app.events.RecurrenceWriteResult
+import com.ruzhan.app.data.local.ReminderDao
+import com.ruzhan.app.data.local.EventReminderEntity
+import com.ruzhan.app.data.local.EventReminderSettingsEntity
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
 @Composable
-internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, categoryRepository: LocalCategoryRepository, onReminderScheduleChanged: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, categoryRepository: LocalCategoryRepository, reminderDao: ReminderDao, onReminderScheduleChanged: () -> Unit, modifier: Modifier = Modifier) {
     val dateJdn = remember(date) {
         JalaliCalendarCandidate.toJdn(date.year, date.month, date.day).toInt()
     }
@@ -151,6 +158,8 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
             dateJdn = dateJdn,
             event = editorEvent,
             categoryRepository = categoryRepository,
+            reminderDao = reminderDao,
+            allowReminderCustomization = editingOccurrence == null,
             allowRecurrenceCreation = allowRecurrenceCreation,
             onDismiss = { showEditor = false },
             onSave = { draft ->
@@ -290,6 +299,8 @@ internal fun EventEditorDialog(
     dateJdn: Int,
     event: CalendarEvent?,
     categoryRepository: LocalCategoryRepository,
+    reminderDao: ReminderDao,
+    allowReminderCustomization: Boolean = true,
     onDismiss: () -> Unit,
     onSave: suspend (EventDraft) -> EventWriteResult,
     onSaveRecurring: (suspend (EventDraft, RecurrenceRule) -> EventWriteResult)? = null,
@@ -306,6 +317,32 @@ internal fun EventEditorDialog(
     var start by remember(event?.id) { mutableStateOf(event?.startMinute?.let(::formatMinute).orEmpty()) }
     var end by remember(event?.id) { mutableStateOf(event?.endMinute?.let(::formatMinute).orEmpty()) }
     var categoryId by remember(event?.id) { mutableStateOf(event?.categoryId) }
+    var reminderMode by remember(event?.id) { mutableStateOf("INHERIT") }
+    var reminderValues by remember(event?.id) {
+        mutableStateOf(if (event?.type == EventType.TIMED) "60,10" else "09:00,18:00")
+    }
+    var reminderSettingsLoaded by remember(event?.id) { mutableStateOf(event == null) }
+    var pendingSavedReminderEventId by remember(event?.id) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(reminderDao, event?.id) {
+        val current = event
+        if (current == null) {
+            reminderSettingsLoaded = true
+        } else {
+            val (settings, reminders) = withContext(Dispatchers.IO) {
+                reminderDao.getSettings(current.id) to reminderDao.getReminders(current.id)
+            }
+            reminderMode = settings?.mode ?: "INHERIT"
+            if (reminderMode == "CUSTOM") {
+                reminderValues = if (current.type == EventType.TIMED) {
+                    reminders.mapNotNull { it.offsetMinutes }.joinToString(",")
+                } else {
+                    reminders.mapNotNull { it.minuteOfDay }.joinToString(",") { formatMinute(it) }
+                }
+            }
+            reminderSettingsLoaded = true
+        }
+    }
     var repeatEnabled by remember(event?.id) { mutableStateOf(false) }
     var recurrenceFrequency by remember(event?.id) { mutableStateOf(RecurrenceFrequency.DAILY) }
     var recurrenceInterval by remember(event?.id) { mutableStateOf("1") }
@@ -387,13 +424,37 @@ internal fun EventEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = type == EventType.ALL_DAY, onClick = { type = EventType.ALL_DAY })
+                    RadioButton(selected = type == EventType.ALL_DAY, onClick = { type = EventType.ALL_DAY; if (reminderMode == "CUSTOM") reminderValues = "09:00,18:00" })
                     Text("تمام‌روز")
-                    RadioButton(selected = type == EventType.TIMED, onClick = { type = EventType.TIMED })
+                    RadioButton(selected = type == EventType.TIMED, onClick = { type = EventType.TIMED; if (reminderMode == "CUSTOM") reminderValues = "60,10" })
                     Text("زمان‌دار")
                 }
                 OutlinedButton(onClick = { showCategoryPicker = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("دسته: " + (categories.firstOrNull { it.id == categoryId }?.name ?: "بدون دسته"))
+                }
+                if (allowReminderCustomization) {
+                    Text("یادآور این رویداد", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "در رویداد تکرارشونده، این تنظیم روی تمام سری اعمال می‌شود.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    listOf("INHERIT" to "استفاده از پیش‌فرض سراسری", "CUSTOM" to "تنظیم اختصاصی", "DISABLED" to "بدون یادآور").forEach { (mode, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = reminderMode == mode, onClick = { reminderMode = mode; error = null })
+                            Text(label)
+                        }
+                    }
+                    if (reminderMode == "CUSTOM") {
+                        OutlinedTextField(
+                            value = reminderValues,
+                            onValueChange = { reminderValues = it; error = null },
+                            enabled = reminderSettingsLoaded,
+                            label = { Text(if (type == EventType.TIMED) "فاصله‌ها به دقیقه (مثلاً ۶۰،۱۰)" else "ساعت‌های محلی (مثلاً ۰۹:۰۰،۱۸:۰۰)") },
+                            supportingText = { Text(if (type == EventType.TIMED) "چند یادآور را با کاما جدا کنید؛ هر مقدار ۱ تا ۵۲۵۶۰۰ دقیقه." else "چند ساعت را با کاما جدا کنید؛ قالب ساعت:دقیقه.") },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
                 if (allowRecurrenceCreation && onSaveRecurring != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -484,6 +545,15 @@ internal fun EventEditorDialog(
                         weekdays = if (recurrenceFrequency == RecurrenceFrequency.WEEKLY) recurrenceWeekdays else emptySet(),
                     )
                 } else null
+                val parsedReminderValues = if (allowReminderCustomization && reminderMode == "CUSTOM") {
+                    parseReminderValues(reminderValues, type)
+                } else emptyList()
+                if (allowReminderCustomization && reminderMode == "CUSTOM" && parsedReminderValues == null) {
+                    error = if (type == EventType.TIMED)
+                        "فاصله‌ها باید عددی، یکتا و بین ۱ تا ۵۲۵۶۰۰ دقیقه باشند."
+                    else "ساعت‌ها باید یکتا و در قالب ساعت:دقیقه باشند."
+                    return@TextButton
+                }
                 val draft = EventDraft(
                     title = title,
                     description = description,
@@ -496,18 +566,38 @@ internal fun EventEditorDialog(
                 scope.launch {
                     saving = true
                     try {
-                        when (val result = if (rule != null) {
-                            val saveRecurring = onSaveRecurring
-                                ?: throw IllegalStateException("ذخیره تکرار در این فرم فعال نیست.")
-                            saveRecurring(draft, rule)
-                        } else onSave(draft)) {
-                            is EventWriteResult.Saved -> onSaved()
-                            is EventWriteResult.Rejected -> error = validationMessage(result.error)
-                            EventWriteResult.NotFound -> error = "این رویداد دیگر وجود ندارد."
-                            EventWriteResult.Failed -> error = "ذخیره رویداد انجام نشد. دوباره تلاش کنید."
+                        if (pendingSavedReminderEventId != null) {
+                            withContext(Dispatchers.IO) {
+                                persistReminderSettings(reminderDao, pendingSavedReminderEventId!!, reminderMode, type, parsedReminderValues ?: emptyList())
+                            }
+                            pendingSavedReminderEventId = null
+                            onSaved()
+                        } else {
+                            when (val result = if (rule != null) {
+                                val saveRecurring = onSaveRecurring
+                                    ?: throw IllegalStateException("ذخیره تکرار در این فرم فعال نیست.")
+                                saveRecurring(draft, rule)
+                            } else onSave(draft)) {
+                                is EventWriteResult.Saved -> {
+                                    if (allowReminderCustomization) {
+                                        try {
+                                            withContext(Dispatchers.IO) {
+                                                persistReminderSettings(reminderDao, result.event.id, reminderMode, type, parsedReminderValues ?: emptyList())
+                                            }
+                                            onSaved()
+                                        } catch (_: Exception) {
+                                            pendingSavedReminderEventId = result.event.id
+                                            error = "رویداد ذخیره شد، اما تنظیم یادآور ذخیره نشد. دوباره «ذخیره» را بزنید تا فقط تنظیم یادآور تکمیل شود."
+                                        }
+                                    } else onSaved()
+                                }
+                                is EventWriteResult.Rejected -> error = validationMessage(result.error)
+                                EventWriteResult.NotFound -> error = "این رویداد دیگر وجود ندارد."
+                                EventWriteResult.Failed -> error = "ذخیره رویداد انجام نشد. دوباره تلاش کنید."
+                            }
                         }
                     } catch (_: Exception) {
-                        error = "ذخیره رویداد انجام نشد. دوباره تلاش کنید."
+                        error = "ذخیره انجام نشد. دوباره تلاش کنید."
                     } finally {
                         saving = false
                     }
@@ -521,6 +611,53 @@ internal fun EventEditorDialog(
             }
         },
     )
+}
+
+
+private fun parseReminderValues(raw: String, type: EventType): List<Int>? {
+    val parts = raw.split(',').map { it.trim() }
+    if (parts.isEmpty() || parts.any { it.isBlank() }) return null
+    val values = parts.map { part ->
+        if (type == EventType.TIMED) normalizeReminderDigits(part).toIntOrNull()
+        else parseMinute(part)
+    }
+    if (values.any { it == null }) return null
+    val parsed = values.filterNotNull()
+    if (parsed.distinct().size != parsed.size) return null
+    return when (type) {
+        EventType.TIMED -> parsed.takeIf { it.all { value -> value in 1..525600 } }
+        EventType.ALL_DAY -> parsed.takeIf { it.all { value -> value in 0..1439 } }
+    }
+}
+
+private fun normalizeReminderDigits(value: String): String = buildString {
+    value.forEach { ch ->
+        append(when (ch) {
+            in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
+            in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
+            else -> ch
+        })
+    }
+}
+
+private suspend fun persistReminderSettings(
+    dao: ReminderDao,
+    eventId: String,
+    mode: String,
+    type: EventType,
+    values: List<Int>,
+) {
+    val rows = if (mode == "CUSTOM") values.mapIndexed { index, value ->
+        EventReminderEntity(
+            id = UUID.randomUUID().toString(),
+            eventId = eventId,
+            triggerKind = if (type == EventType.TIMED) "OFFSET_BEFORE" else "ALL_DAY_AT",
+            offsetMinutes = if (type == EventType.TIMED) value else null,
+            minuteOfDay = if (type == EventType.ALL_DAY) value else null,
+            sortOrder = index,
+        )
+    } else emptyList()
+    dao.replaceEventReminders(EventReminderSettingsEntity(eventId, mode), rows)
 }
 
 @Composable

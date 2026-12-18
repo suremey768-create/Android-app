@@ -93,6 +93,7 @@ fun CalendarScreen(
             EventManagementScreen(
                 eventRepository = eventRepository,
                 categoryRepository = categoryRepository,
+                reminderDao = reminderDao,
                 onReminderScheduleChanged = onReminderScheduleChanged,
                 onBack = { showEventManagement = false },
             )
@@ -138,6 +139,7 @@ fun CalendarScreen(
                     date = eventDate,
                     repository = eventRepository,
                     categoryRepository = categoryRepository,
+                    reminderDao = reminderDao,
                     onReminderScheduleChanged = onReminderScheduleChanged,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
