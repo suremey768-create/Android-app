@@ -16,7 +16,7 @@
 ## Phase 1 — PWA and platform feasibility
 
 - [ ] Select and pin the initial web toolchain after a minimal proof-of-build (TypeScript/React/Vite/Tailwind are candidates, not yet locked).
-- [ ] Create a minimal responsive PWA with manifest and service worker.
+- [x] Create a minimal responsive PWA scaffold with manifest and service worker (physical-device validation pending).
 - [ ] Verify installability on supported Android browsers.
 - [ ] Verify offline startup and core navigation after first load.
 - [ ] Test IndexedDB persistence, schema migration, storage quota/persistence behavior, and export/restore design.
