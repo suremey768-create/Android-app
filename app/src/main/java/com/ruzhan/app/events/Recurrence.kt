@@ -98,7 +98,7 @@ object RecurrenceCalculator {
     private fun countOccurrencesBefore(
         startDateJdn: Int,
         firstWeekStartJdn: Int,
-        start: JalaliCalendarCandidate,
+        start: com.ruzhan.app.calendar.core.JalaliDate,
         rule: RecurrenceRule,
         exclusiveEndJdn: Int,
     ): Int {
