@@ -47,6 +47,7 @@ import com.ruzhan.app.calendar.core.JalaliMonth
 import com.ruzhan.app.calendar.core.JalaliMonthGrid
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
 import com.ruzhan.app.events.LocalEventRepository
+import com.ruzhan.app.events.LocalCategoryRepository
 
 private const val CALENDAR_MAX_FONT_SCALE = 1.3f
 
@@ -56,8 +57,10 @@ fun CalendarScreen(
     themeMode: RuzhanThemeMode,
     onThemeModeChange: (RuzhanThemeMode) -> Unit,
     eventRepository: LocalEventRepository,
+    categoryRepository: LocalCategoryRepository,
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showCategoryManagement by remember { mutableStateOf(false) }
     var visibleMonth by remember(today.year, today.month) {
         mutableStateOf(JalaliMonth(today.year, today.month))
     }
@@ -76,6 +79,12 @@ fun CalendarScreen(
         ),
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (showCategoryManagement) {
+            CategoryManagementScreen(
+                repository = categoryRepository,
+                onBack = { showCategoryManagement = false },
+            )
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -89,6 +98,7 @@ fun CalendarScreen(
                     selectedDate = today
                 },
                 onOpenAppearance = { showAppearanceDialog = true },
+                onOpenCategories = { showCategoryManagement = true },
             )
             CalendarCard(
                 grid = grid,
@@ -126,6 +136,7 @@ fun CalendarScreen(
                 }
             }
         }
+        }
     }
     }
     if (showAppearanceDialog) {
@@ -145,6 +156,7 @@ private fun AppHeader(
     showReturnToToday: Boolean,
     onReturnToToday: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenCategories: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -178,8 +190,11 @@ private fun AppHeader(
                     Text("امروز", fontWeight = FontWeight.SemiBold)
                 }
             }
+            TextButton(onClick = onOpenCategories, modifier = Modifier.height(48.dp)) {
+                Text("دسته‌ها")
+            }
             TextButton(onClick = onOpenAppearance, modifier = Modifier.height(48.dp)) {
-                Text("تنظیمات نمایش")
+                Text("تنظیمات")
             }
         }
     }
