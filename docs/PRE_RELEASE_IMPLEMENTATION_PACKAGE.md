@@ -43,7 +43,9 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 
 ### Recurrence
 - Approved monthly edge rule: if the requested day does not exist in a Jalali month, skip that month's occurrence; preserve the original requested day and resume in the next eligible month.
-- Do not clamp a day-31 series to the last day of shorter months.
+- Weekly recurrence supports one or multiple selected weekdays (0=Saturday through 6=Friday).
+- Approved yearly edge rule: if the original Jalali month/day is invalid in a target year (for example, 30 Esfand in a non-leap year), skip that year's occurrence; preserve the original month/day for later years.
+- Do not clamp a day-31 monthly series or a 30 Esfand yearly series to another date.
 
 ### Privacy and platform
 - Keep event data local/offline. No accounts, cloud sync, analytics, or server dependency.
@@ -183,3 +185,12 @@ Do not begin a later batch while an earlier batch's exit gate is failing.
 - Local Event Storage Validation passed (run `50331297421`); Room schema export, JVM tests, and lint passed.
 - Android Debug Build passed (run `50331297370`); JVM tests, lint, stable signing, APK signature verification, and artifact upload passed.
 - Batch C exit gate is satisfied for automated CI. Physical-device verification remains deferred until the complete pre-release package.
+
+
+## Decision update — Batch E
+
+- Weekly recurrence: users may select one or multiple weekdays; Jalali weekday indices are Saturday=0 through Friday=6.
+- Yearly recurrence: invalid Jalali month/day combinations are skipped for that year without clamping; the original month/day remains the series anchor.
+- Monthly recurrence retains the previously approved skip-without-clamping behavior.
+- Recurrence must use the shared Jalali calendar core and bounded date windows. Generated occurrences are virtual; do not materialize an unbounded set of copied event rows.
+- Batch D automated exit gate: both workflows passed on commit `574115a135f615b55c60d66982fcdbd5f088b105` (Local Event Storage Validation run `50334805772`; Android Debug Build run `50334805535`). Physical-device verification remains deferred to Batch H.
