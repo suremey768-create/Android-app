@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RecurrenceDao {
@@ -13,6 +15,12 @@ interface RecurrenceDao {
 
     @Query("SELECT * FROM recurrence_series ORDER BY event_id ASC")
     suspend fun getAllSeries(): List<RecurrenceSeriesEntity>
+
+    @Query("SELECT * FROM recurrence_series ORDER BY event_id ASC")
+    fun observeAllSeries(): Flow<List<RecurrenceSeriesEntity>>
+
+    @Query("SELECT * FROM recurrence_exceptions ORDER BY series_event_id, original_occurrence_jdn")
+    fun observeAllExceptions(): Flow<List<RecurrenceExceptionEntity>>
 
     @Query(
         """
@@ -31,10 +39,7 @@ interface RecurrenceDao {
         LIMIT 1
         """,
     )
-    suspend fun findException(
-        eventId: String,
-        originalOccurrenceJdn: Int,
-    ): RecurrenceExceptionEntity?
+    suspend fun findException(eventId: String, originalOccurrenceJdn: Int): RecurrenceExceptionEntity?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSeries(series: RecurrenceSeriesEntity)
@@ -54,7 +59,6 @@ interface RecurrenceDao {
     @Query("DELETE FROM recurrence_exceptions WHERE series_event_id = :eventId")
     suspend fun clearExceptions(eventId: String): Int
 
-    /** Inserts the master event and its rule atomically. */
     @Transaction
     suspend fun createSeries(master: EventEntity, rule: RecurrenceSeriesEntity) {
         require(master.id == rule.eventId) { "series key must match master event id" }
@@ -62,7 +66,6 @@ interface RecurrenceDao {
         insertSeries(rule)
     }
 
-    /** Updates all shared series fields without touching occurrence exceptions. */
     @Transaction
     suspend fun updateSeries(master: EventEntity, rule: RecurrenceSeriesEntity): Boolean {
         require(master.id == rule.eventId) { "series key must match master event id" }
@@ -72,7 +75,6 @@ interface RecurrenceDao {
         return true
     }
 
-    /** Deleting the master cascades to its rule and every exception. */
     @Transaction
     suspend fun deleteSeries(eventId: String): Boolean {
         if (findSeries(eventId) == null) return false
@@ -82,10 +84,10 @@ interface RecurrenceDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMasterEvent(event: EventEntity)
 
-    @androidx.room.Update
+    @Update
     suspend fun updateMasterEvent(event: EventEntity): Int
 
-    @androidx.room.Update
+    @Update
     suspend fun updateSeriesRule(rule: RecurrenceSeriesEntity): Int
 
     @Query("DELETE FROM events WHERE id = :eventId")

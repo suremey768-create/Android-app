@@ -23,6 +23,11 @@ data class CalendarEvent(
     val createdAt: Long,
     val updatedAt: Long,
     val categoryId: String? = null,
+    /** Non-null for a virtual occurrence; the master row remains the persisted event. */
+    val recurrenceSeriesId: String? = null,
+    /** Stable original date key, even when an override moves the displayed occurrence. */
+    val originalOccurrenceJdn: Int? = null,
+    val isRecurrenceOverride: Boolean = false,
 )
 
 enum class EventValidationError {
