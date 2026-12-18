@@ -4,6 +4,11 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ruzhan.app.events.EventDraft
+import com.ruzhan.app.events.EventType
+import com.ruzhan.app.events.EventValidator
+import com.ruzhan.app.events.EventWriteResult
+import com.ruzhan.app.events.LocalEventRepository
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -92,6 +97,47 @@ class EventDaoIntegrationTest {
             reopened.close()
             context.deleteDatabase(databaseName)
         }
+    }
+
+    @Test
+    fun repositoryCreateUpdateDeleteRoundTripsThroughRoom() = runBlocking {
+        val repository = LocalEventRepository(
+            dao = dao,
+            clock = { 1_000L },
+            idFactory = { "repository-event" },
+        )
+        val date = EventValidator.MIN_DATE_JDN
+
+        val created = repository.create(
+            EventDraft(
+                title = "  جلسه  ",
+                description = "  توضیح  ",
+                dateJdn = date,
+                type = EventType.ALL_DAY,
+            ),
+        ) as EventWriteResult.Saved
+
+        assertEquals("جلسه", created.event.title)
+        assertEquals("توضیح", created.event.description)
+        assertEquals(1, dao.getForDate(date).size)
+
+        val updated = repository.update(
+            created.event.id,
+            EventDraft(
+                title = "جلسه ویرایش‌شده",
+                description = null,
+                dateJdn = date,
+                type = EventType.ALL_DAY,
+            ),
+        ) as EventWriteResult.Saved
+
+        assertEquals(created.event.id, updated.event.id)
+        assertEquals(created.event.createdAt, updated.event.createdAt)
+        assertTrue(updated.event.updatedAt > created.event.updatedAt)
+        assertEquals("جلسه ویرایش‌شده", dao.findById(created.event.id)?.title)
+
+        assertTrue(repository.delete(created.event.id))
+        assertTrue(dao.getForDate(date).isEmpty())
     }
 
     private fun event(
