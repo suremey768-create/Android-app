@@ -2,7 +2,7 @@
 
 **Status:** Provisional — requires owner review  
 **Version:** 0.1  
-**Date:** 2026-12-16
+**Date:** 2026-12-18
 
 ## 1. Product vision
 Build a dependable, easy-to-use Persian-first calendar product, delivered first as an installable offline-capable PWA and then packaged for Android. Jalali is primary, with Gregorian and a documented Hijri method available when useful.
