@@ -21,7 +21,7 @@
         <receiver
             android:name=".notifications.EventReminderReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.ruzhan.app.action.SHOW_EVENT_REMINDER" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

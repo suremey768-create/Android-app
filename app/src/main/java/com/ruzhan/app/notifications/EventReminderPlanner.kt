@@ -65,7 +65,7 @@ internal object EventReminderPlanner {
     private fun eventTimeMillis(dateJdn: Int, minuteOfDay: Int, timeZone: TimeZone): Long {
         val date = GregorianCalendarCore.fromJdn(dateJdn.toLong())
         return GregorianCalendar(timeZone, Locale.ROOT).apply {
-            isLenient = false
+            isLenient = true
             clear()
             set(Calendar.YEAR, date.year)
             set(Calendar.MONTH, date.month - 1)

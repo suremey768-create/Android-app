@@ -17,20 +17,16 @@ import com.ruzhan.app.MainActivity
 import com.ruzhan.app.calendar.core.DeviceLocalDateProvider
 import com.ruzhan.app.calendar.core.GregorianCalendarCore
 import com.ruzhan.app.data.local.EventEntity
-import com.ruzhan.app.data.local.EventReminderEntity
-import com.ruzhan.app.data.local.EventReminderSettingsEntity
 import com.ruzhan.app.data.local.ReminderPreferencesEntity
 import com.ruzhan.app.data.local.RuzhanDatabase
 import com.ruzhan.app.events.CalendarEvent
 import com.ruzhan.app.events.EventType
-import com.ruzhan.app.events.RecurrenceCalculator
-import com.ruzhan.app.data.local.toDomainRule
+import com.ruzhan.app.events.toDomainRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.Calendar
 import java.util.TimeZone
 
 object EventReminderScheduler {
@@ -72,13 +68,19 @@ object EventReminderScheduler {
             val master = eventsById[ruleEntity.eventId] ?: return@forEach
             val rule = runCatching { ruleEntity.toDomainRule() }.getOrNull() ?: return@forEach
             val exceptions = database.recurrenceDao().getExceptions(master.id)
-            var day = todayJdn
-            while (day <= throughJdn) {
+            val occurrenceDates = runCatching {
+                RecurrenceCalculator.occurrencesBetween(master.dateJdn, rule, todayJdn, throughJdn)
+            }.getOrDefault(emptyList())
+            val movedOverrideDates = exceptions.asSequence()
+                .filter { it.exceptionType == "OVERRIDE" }
+                .mapNotNull { it.dateJdn }
+                .filter { it in todayJdn..throughJdn }
+                .toList()
+            (occurrenceDates + movedOverrideDates).distinct().forEach { day ->
                 val occurrences = runCatching {
                     com.ruzhan.app.events.RecurrenceOccurrenceExpander.forDate(master, ruleEntity, exceptions, day)
                 }.getOrDefault(emptyList())
                 occurrences.forEach { expanded[it.id] = it }
-                day++
             }
         }
 
