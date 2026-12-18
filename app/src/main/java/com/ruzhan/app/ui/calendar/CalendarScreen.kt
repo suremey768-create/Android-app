@@ -105,7 +105,22 @@ fun CalendarScreen(
                     selectedDate = null
                 },
             )
-            EventSection(date = selectedDate ?: today, repository = eventRepository)
+            if (selectedDate != null) {
+                EventSection(date = selectedDate, repository = eventRepository)
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Text(
+                        text = "برای مشاهده یا ثبت رویداد، ابتدا یک روز از تقویم را انتخاب کنید.",
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
     }
