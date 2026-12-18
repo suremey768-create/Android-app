@@ -105,8 +105,9 @@ fun CalendarScreen(
                     selectedDate = null
                 },
             )
-            if (selectedDate != null) {
-                EventSection(date = selectedDate, repository = eventRepository)
+            val eventDate = selectedDate
+            if (eventDate != null) {
+                EventSection(date = eventDate, repository = eventRepository)
             } else {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
