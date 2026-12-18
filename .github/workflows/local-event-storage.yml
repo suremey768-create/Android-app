@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/local-event-storage
+      - fix/event-date-selection
   workflow_dispatch:
 
 permissions:
