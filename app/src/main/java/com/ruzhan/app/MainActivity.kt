@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private var today by mutableStateOf<JalaliDate?>(null)
     private var themeMode by mutableStateOf(RuzhanThemeMode.SYSTEM)
     private var dateNotificationEnabled by mutableStateOf(false)
+    private var eventReminderPermissionGranted by mutableStateOf(false)
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -48,6 +49,12 @@ class MainActivity : ComponentActivity() {
                 dateNotificationEnabled = false
             }
         }
+    private val eventReminderPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            eventReminderPermissionGranted = granted
+            if (granted) rescheduleEventReminders()
+        }
+
     private lateinit var eventRepository: LocalEventRepository
     private lateinit var categoryRepository: LocalCategoryRepository
 
@@ -56,6 +63,7 @@ class MainActivity : ComponentActivity() {
         refreshToday()
         themeMode = loadThemeMode()
         dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
+        eventReminderPermissionGranted = hasEventReminderPermission()
         JalaliDateNotification.refresh(this)
         val database = RuzhanDatabaseProvider.get(applicationContext)
         eventRepository = LocalEventRepository(database.eventDao(), recurrenceDao = database.recurrenceDao())
@@ -75,6 +83,9 @@ class MainActivity : ComponentActivity() {
                             dateNotificationEnabled = dateNotificationEnabled,
                             onDateNotificationToggle = ::applyDateNotificationToggle,
                             onReminderScheduleChanged = ::rescheduleEventReminders,
+                            reminderDao = database.reminderDao(),
+                            notificationPermissionGranted = eventReminderPermissionGranted,
+                            onRequestReminderNotificationPermission = ::requestEventReminderPermission,
                         )
                     }
                 }
@@ -86,9 +97,20 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         refreshToday()
         dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
+        eventReminderPermissionGranted = hasEventReminderPermission()
         JalaliDateNotification.refresh(this)
         lifecycleScope.launch(Dispatchers.IO) {
             EventReminderScheduler.reschedule(applicationContext, RuzhanDatabaseProvider.get(applicationContext))
+        }
+    }
+
+    private fun hasEventReminderPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestEventReminderPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasEventReminderPermission()) {
+            eventReminderPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
