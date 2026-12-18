@@ -53,7 +53,7 @@ Prepare one coherent pre-release build for another physical-device test. Preserv
 - Add a category table/model with stable IDs, display name, color token/value, and default category behavior.
 - Add explicit Room migration(s), exported schema, and migration tests. Preserve every existing event and assign it a safe default category.
 - Add repository search by normalized title; keep it local/offline and avoid logging query/event content.
-- Define whether category management is limited to built-ins in the first version or permits user-created categories. Initial implementation should prefer built-ins unless user-created categories are explicitly approved.
+- Category-management scope remains open: built-ins only for the first release, or user-created categories.
 
 **Exit gate:** Existing records survive migration; category filtering/display and title search pass repository/UI tests.
 
@@ -68,7 +68,8 @@ Prepare one coherent pre-release build for another physical-device test. Preserv
 ### Stage D — Recurrence model
 - Design recurring series separately from generated occurrences. Do not create an unbounded set of copied event rows.
 - Define frequency, interval, weekly weekday selection, start date, optional end date/count, and exception/override behavior.
-- Define Jalali month/year edge rules before implementation: what happens when the requested day does not exist in a month (e.g. day 31 or Esfand 30 in a non-leap year). Never silently rely on Gregorian date arithmetic.
+- **Approved monthly edge rule:** skip an occurrence when its requested day does not exist in that Jalali month (for example, a monthly day-31 series has no occurrence in a month shorter than 31 days). Resume on day 31 in the next eligible month; never clamp or mutate the series' original day.
+- The equivalent yearly edge rule (for example, Esfand 30 in a non-leap year) remains open and must be decided separately before implementation.
 - Keep occurrence expansion bounded to the visible/query range and deterministic.
 - Add migration and tests for leap years, month lengths, Nowruz/year boundaries, unsupported engine range, and edited/deleted single occurrences.
 
@@ -112,7 +113,7 @@ Prepare one coherent pre-release build for another physical-device test. Preserv
 ## 6. Open decisions to settle during detailed design
 
 1. Categories: fixed built-ins only for first release, or user-created categories?
-2. Recurrence: for an invalid monthly/yearly day, skip that occurrence or clamp to the month's final day? This needs an explicit product decision.
+2. **Monthly recurrence edge rule — resolved:** skip a month when the requested day does not exist; resume on the next month containing that day. **Yearly invalid-day behavior remains open** and must be decided separately.
 3. Weekly recurrence: one selected weekday or multiple weekdays?
 4. Reminder defaults: which offsets are offered, and what is the default for all-day events?
 5. Reminder timing: is approximate delivery acceptable, or is exact delivery a must-have despite permission friction and OEM restrictions?
