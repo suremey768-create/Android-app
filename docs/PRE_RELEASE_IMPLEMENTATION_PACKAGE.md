@@ -60,7 +60,7 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 5. Verify the 24-hour Material 3 time picker and its minute conversion.
 6. Reconcile roadmap and lifecycle docs with the approved scroll and backup/privacy behavior.
 7. Audit ICU4J runtime references and dependency scope; do not remove or move it until code usage and tests are confirmed.
-8. Resolve the missing ADR-005 reference before implementing persistent date notifications.
+8. Implement persistent date notifications according to the already accepted `docs/ADR-005-PERSISTENT-JALALI-DATE-NOTIFICATION.md`; keep it separate from event reminders.
 
 **Exit gate:** Baseline and revised CI green; existing event CRUD and physical-device smoke tests remain green; documentation no longer contradicts approved UX.
 
@@ -86,7 +86,7 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 **Exit gate:** Search/filter results are correct, stable, local-only, and tested with Persian text, ZWNJ, empty queries, duplicate titles, and large result sets.
 
 ### Workstream 3 — Persistent Jalali date notification
-1. First locate or approve the missing ADR-005. Confirm opt-in/off-by-default behavior, channel importance, content, refresh strategy, permission UX, and supported Android versions.
+1. Follow accepted ADR-005: off by default, low-importance silent channel, inexact refresh, permission-denial handling, reboot/time-change recovery, and explicit in-app toggle.
 2. Implement as a separate notification subsystem, not inside event reminder scheduling.
 3. Use a silent/low-importance channel and inexact next-midnight refresh; do not request exact-alarm permission.
 4. Handle Android 13+ notification permission denial, app update, reboot, time-zone changes, and manual system date/time changes.
@@ -164,7 +164,7 @@ These are blockers, not details to guess during coding:
 1. **Batch A:** stabilization, header UX, scroll/time-picker regression tests, docs/dependency audit.
 2. **Batch B:** category schema/migration, category repository, built-in seeding, category management screen.
 3. **Batch C:** navigation and Event Management screen, search, filters, edit/delete.
-4. **Batch D:** persistent Jalali date notification after ADR-005 is located/approved.
+4. **Batch D:** persistent Jalali date notification implemented against accepted ADR-005.
 5. **Batch E:** recurrence model and UI after weekly/yearly rules are approved.
 6. **Batch F:** event reminders after offset/all-day/precision decisions are approved.
 7. **Batch G:** holiday dataset after source/license approval.
