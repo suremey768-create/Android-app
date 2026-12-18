@@ -32,9 +32,11 @@ interface CategoryDao {
     suspend fun moveEvents(sourceId: String, targetId: String): Int
 
     @Transaction
-    suspend fun reassignEventsAndDelete(sourceId: String, targetId: String): Int {
-        require(sourceId != targetId) { "A category cannot be reassigned to itself." }
+    suspend fun reassignEventsAndDelete(sourceId: String, targetId: String): Boolean {
+        if (sourceId == targetId) return false
+        val source = findById(sourceId) ?: return false
+        if (source.isBuiltIn || findById(targetId) == null) return false
         moveEvents(sourceId, targetId)
-        return deleteCustomById(sourceId)
+        return deleteCustomById(sourceId) == 1
     }
 }
