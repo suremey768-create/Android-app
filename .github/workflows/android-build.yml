@@ -15,6 +15,7 @@ on:
     branches:
       - experiment/first-android-apk
       - experiment/jalali-engine-evaluation
+      - fix/event-date-selection
     # Documentation-only commits do not need an Android build.
     paths-ignore:
       - 'docs/**'
