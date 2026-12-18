@@ -159,6 +159,9 @@ internal fun EventEditorDialog(
     onDelete: (() -> Unit)?,
 ) {
     var title by remember(event?.id) { mutableStateOf(event?.title.orEmpty()) }
+    var eventDateText by remember(event?.id) {
+        mutableStateOf(event?.dateJdn?.let { jdn -> JalaliCalendarCandidate.fromJdn(jdn.toLong()).let { "%04d/%02d/%02d".format(it.year, it.month, it.day) } } ?: JalaliCalendarCandidate.fromJdn(dateJdn.toLong()).let { "%04d/%02d/%02d".format(it.year, it.month, it.day) })
+    }
     var description by remember(event?.id) { mutableStateOf(event?.description.orEmpty()) }
     var type by remember(event?.id) { mutableStateOf(event?.type ?: EventType.ALL_DAY) }
     var start by remember(event?.id) { mutableStateOf(event?.startMinute?.let(::formatMinute).orEmpty()) }
@@ -221,6 +224,13 @@ internal fun EventEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(
+                    value = eventDateText,
+                    onValueChange = { eventDateText = it; error = null },
+                    label = { Text("تاریخ شمسی (سال/ماه/روز)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
                     value = title, onValueChange = { title = it; error = null },
                     label = { Text("عنوان") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
@@ -257,10 +267,15 @@ internal fun EventEditorDialog(
                     error = "زمان را با قالب ساعت:دقیقه وارد کنید."
                     return@TextButton
                 }
+                val resolvedDateJdn = parseJalaliDateJdn(eventDateText)
+                if (resolvedDateJdn == null) {
+                    error = "تاریخ شمسی معتبر نیست. نمونه: ۱۴۰۵/۰۹/۲۷"
+                    return@TextButton
+                }
                 val draft = EventDraft(
                     title = title,
                     description = description,
-                    dateJdn = dateJdn,
+                    dateJdn = resolvedDateJdn,
                     type = type,
                     startMinute = startMinute,
                     endMinute = endMinute,
@@ -315,6 +330,23 @@ private fun EventTimePickerDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } },
     )
+}
+
+private fun parseJalaliDateJdn(raw: String): Int? {
+    val normalized = buildString {
+        raw.forEach { ch -> append(when (ch) {
+            in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
+            in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
+            else -> ch
+        }) }
+    }
+    val parts = normalized.split('/', '-', '.')
+    if (parts.size != 3) return null
+    val year = parts[0].toIntOrNull() ?: return null
+    val month = parts[1].toIntOrNull() ?: return null
+    val day = parts[2].toIntOrNull() ?: return null
+    if (!JalaliCalendarCandidate.isValidDate(year, month, day)) return null
+    return JalaliCalendarCandidate.toJdn(year, month, day).toInt()
 }
 
 private fun parseMinute(raw: String): Int? {
