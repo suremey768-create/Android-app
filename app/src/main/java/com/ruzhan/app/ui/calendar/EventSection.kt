@@ -43,10 +43,11 @@ import com.ruzhan.app.events.EventType
 import com.ruzhan.app.events.EventValidationError
 import com.ruzhan.app.events.EventWriteResult
 import com.ruzhan.app.events.LocalEventRepository
+import com.ruzhan.app.events.LocalCategoryRepository
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, modifier: Modifier = Modifier) {
+internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, categoryRepository: LocalCategoryRepository, modifier: Modifier = Modifier) {
     val dateJdn = remember(date) {
         JalaliCalendarCandidate.toJdn(date.year, date.month, date.day).toInt()
     }
@@ -117,6 +118,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, mo
         EventEditorDialog(
             dateJdn = dateJdn,
             event = editorEvent,
+            categoryRepository = categoryRepository,
             onDismiss = { showEditor = false },
             onSave = { draft ->
                 if (editorEvent == null) repository.create(draft) else repository.update(editorEvent!!.id, draft)
@@ -147,9 +149,10 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, mo
 }
 
 @Composable
-private fun EventEditorDialog(
+internal fun EventEditorDialog(
     dateJdn: Int,
     event: CalendarEvent?,
+    categoryRepository: LocalCategoryRepository,
     onDismiss: () -> Unit,
     onSave: suspend (EventDraft) -> EventWriteResult,
     onSaved: () -> Unit,
@@ -160,6 +163,10 @@ private fun EventEditorDialog(
     var type by remember(event?.id) { mutableStateOf(event?.type ?: EventType.ALL_DAY) }
     var start by remember(event?.id) { mutableStateOf(event?.startMinute?.let(::formatMinute).orEmpty()) }
     var end by remember(event?.id) { mutableStateOf(event?.endMinute?.let(::formatMinute).orEmpty()) }
+    var categoryId by remember(event?.id) { mutableStateOf(event?.categoryId) }
+    val categoriesFlow = remember(categoryRepository) { categoryRepository.observeAll() }
+    val categories by categoriesFlow.collectAsState(initial = emptyList())
+    var showCategoryPicker by remember { mutableStateOf(false) }
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -180,6 +187,28 @@ private fun EventEditorDialog(
             initialValue = end,
             onDismiss = { showEndPicker = false },
             onConfirm = { value -> end = value; showEndPicker = false; error = null },
+        )
+    }
+
+    if (showCategoryPicker) {
+        AlertDialog(
+            onDismissRequest = { showCategoryPicker = false },
+            title = { Text("انتخاب دسته") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = categoryId == null, onClick = { categoryId = null; showCategoryPicker = false })
+                        Text("بدون دسته")
+                    }
+                    categories.forEach { category ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = categoryId == category.id, onClick = { categoryId = category.id; showCategoryPicker = false })
+                            Text(category.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text("بستن") } },
         )
     }
 
@@ -205,6 +234,9 @@ private fun EventEditorDialog(
                     Text("تمام‌روز")
                     RadioButton(selected = type == EventType.TIMED, onClick = { type = EventType.TIMED })
                     Text("زمان‌دار")
+                }
+                OutlinedButton(onClick = { showCategoryPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("دسته: " + (categories.firstOrNull { it.id == categoryId }?.name ?: "بدون دسته"))
                 }
                 if (type == EventType.TIMED) {
                     OutlinedButton(onClick = { showStartPicker = true; error = null }, modifier = Modifier.fillMaxWidth()) {
@@ -232,6 +264,7 @@ private fun EventEditorDialog(
                     type = type,
                     startMinute = startMinute,
                     endMinute = endMinute,
+                    categoryId = categoryId,
                 )
                 scope.launch {
                     saving = true
