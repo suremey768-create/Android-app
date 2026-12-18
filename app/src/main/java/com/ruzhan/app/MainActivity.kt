@@ -1,6 +1,10 @@
 package com.ruzhan.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -15,6 +19,7 @@ import com.ruzhan.app.calendar.core.JalaliDate
 import com.ruzhan.app.data.local.RuzhanDatabaseProvider
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
+import com.ruzhan.app.notifications.JalaliDateNotification
 import com.ruzhan.app.ui.calendar.CalendarScreen
 import com.ruzhan.app.ui.theme.RuzhanTheme
 import com.ruzhan.app.ui.theme.RuzhanThemeMode
@@ -27,6 +32,18 @@ class MainActivity : ComponentActivity() {
 
     private var today by mutableStateOf<JalaliDate?>(null)
     private var themeMode by mutableStateOf(RuzhanThemeMode.SYSTEM)
+    private var dateNotificationEnabled by mutableStateOf(false)
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                JalaliDateNotification.enable(applicationContext)
+                dateNotificationEnabled = true
+            } else {
+                JalaliDateNotification.disable(applicationContext)
+                dateNotificationEnabled = false
+            }
+        }
     private lateinit var eventRepository: LocalEventRepository
     private lateinit var categoryRepository: LocalCategoryRepository
 
@@ -34,6 +51,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         refreshToday()
         themeMode = loadThemeMode()
+        dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
+        JalaliDateNotification.refresh(this)
         val database = RuzhanDatabaseProvider.get(applicationContext)
         eventRepository = LocalEventRepository(database.eventDao())
         categoryRepository = LocalCategoryRepository(database.categoryDao())
@@ -49,6 +68,8 @@ class MainActivity : ComponentActivity() {
                             onThemeModeChange = ::saveThemeMode,
                             eventRepository = eventRepository,
                             categoryRepository = categoryRepository,
+                            dateNotificationEnabled = dateNotificationEnabled,
+                            onDateNotificationToggle = ::setDateNotificationEnabled,
                         )
                     }
                 }
@@ -59,6 +80,25 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshToday()
+        dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
+        JalaliDateNotification.refresh(this)
+    }
+
+    private fun setDateNotificationEnabled(enabled: Boolean) {
+        if (!enabled) {
+            JalaliDateNotification.disable(applicationContext)
+            dateNotificationEnabled = false
+            return
+        }
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        JalaliDateNotification.enable(applicationContext)
+        dateNotificationEnabled = true
     }
 
     private fun loadThemeMode(): RuzhanThemeMode {

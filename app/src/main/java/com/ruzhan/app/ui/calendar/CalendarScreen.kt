@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,8 @@ fun CalendarScreen(
     onThemeModeChange: (RuzhanThemeMode) -> Unit,
     eventRepository: LocalEventRepository,
     categoryRepository: LocalCategoryRepository,
+    dateNotificationEnabled: Boolean,
+    onDateNotificationToggle: (Boolean) -> Unit,
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showCategoryManagement by remember { mutableStateOf(false) }
@@ -151,6 +154,8 @@ fun CalendarScreen(
     if (showAppearanceDialog) {
         AppearanceDialog(
             selectedMode = themeMode,
+            dateNotificationEnabled = dateNotificationEnabled,
+            onDateNotificationToggle = onDateNotificationToggle,
             onDismiss = { showAppearanceDialog = false },
             onSelectMode = { mode ->
                 onThemeModeChange(mode)
@@ -217,17 +222,40 @@ private fun AppHeader(
 @Composable
 private fun AppearanceDialog(
     selectedMode: RuzhanThemeMode,
+    dateNotificationEnabled: Boolean,
+    onDateNotificationToggle: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSelectMode: (RuzhanThemeMode) -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ظاهر برنامه") },
+        title = { Text("تنظیمات") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AppearanceOption("هماهنگ با دستگاه", RuzhanThemeMode.SYSTEM, selectedMode, onSelectMode)
                 AppearanceOption("روشن", RuzhanThemeMode.LIGHT, selectedMode, onSelectMode)
                 AppearanceOption("تاریک", RuzhanThemeMode.DARK, selectedMode, onSelectMode)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "نمایش تاریخ شمسی در اعلان‌ها",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = "اعلان بی‌صدا و دائمی؛ برای به‌روزرسانی تاریخ از زمان‌بندی تقریبی استفاده می‌شود.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Checkbox(
+                        checked = dateNotificationEnabled,
+                        onCheckedChange = onDateNotificationToggle,
+                    )
+                }
             }
         },
         confirmButton = {
