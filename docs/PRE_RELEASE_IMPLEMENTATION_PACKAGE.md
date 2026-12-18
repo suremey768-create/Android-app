@@ -108,11 +108,12 @@ Preserve all existing personal event data. Keep `main` unchanged. Do not merge P
 **Exit gate:** Deterministic domain tests for leap years, month lengths, Nowruz/year boundaries, unsupported 1178–3000 AP engine bounds, interval rules, exceptions, and single-occurrence versus series edits.
 
 ### Workstream 5 — Event reminders
-1. Decide reminder offsets and defaults, including all-day event behavior.
+1. APPROVED defaults: timed events 10 minutes before; all-day events at 09:00 local time. Global defaults are customizable, and each event can inherit, define multiple custom reminders, or disable reminders.
 2. Convert civil date plus local wall-clock time to a trigger instant using the device time zone at scheduling time. Document daylight-saving and time-zone-change behavior.
 3. Prefer inexact scheduling unless minute-exact delivery is explicitly approved after weighing exact-alarm permission friction and OEM restrictions.
 4. Reconcile schedules after reboot, app update, event create/edit/delete, recurrence change, permission changes, and time-zone/date changes.
-5. Keep event reminder channels/settings independent from the persistent date notification.
+5. Keep event reminder channels/settings independent from the persistent date notification. Use a separate Room-backed settings model with INHERIT/CUSTOM/DISABLED modes and multiple reminder rows per event.
+6. Approved delivery is inexact by default; do not request exact-alarm permission. All-day reminder time is local wall-clock time; re-evaluate schedules after time-zone/date changes.
 6. Do not promise delivery at an exact minute on all Android/OEM devices unless the platform design and permissions actually support it.
 
 **Exit gate:** Automated tests and physical-device tests cover permission denial, reboot, edits/deletes, recurring instances, time-zone changes, delivery tolerance, and duplicate prevention.
@@ -140,9 +141,9 @@ These are blockers, not details to guess during coding:
 
 1. **Weekly recurrence:** APPROVED — one or multiple selected weekdays.
 2. **Yearly invalid date:** APPROVED — skip Esfand 30 in non-leap years; preserve the original month/day.
-3. **Reminder offsets:** which choices are offered (for example 5 min, 15 min, 1 hour, 1 day), and what is the default?
-4. **All-day reminders:** what local time should an all-day reminder use, and should it be configurable?
-5. **Reminder precision:** is approximate delivery acceptable, or is exact delivery a must-have despite permission/OEM limitations?
+3. **Reminder offsets:** APPROVED — customizable presets and arbitrary positive offsets; multiple reminders per event; timed default 10 minutes before.
+4. **All-day reminders:** APPROVED — default 09:00 local time, configurable.
+5. **Reminder precision:** APPROVED — inexact scheduling by default; no exact-alarm permission.
 6. **Holiday source/license:** which source is approved for official holidays and which source for cultural/religious occasions?
 7. **Backup policy:** keep Android backup disabled, or design a narrow, user-controlled backup/device-transfer path with clear disclosure? Do not change `allowBackup=false` until this is decided.
 8. **Search normalization:** should Arabic Yeh/Kaf and Persian Yeh/Kaf be treated as equivalent, and should diacritics be ignored?

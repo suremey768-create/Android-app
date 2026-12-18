@@ -54,7 +54,7 @@ class RuzhanDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, RuzhanDatabase::class.java, name)
-            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3)
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3, RuzhanDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         try {
@@ -117,7 +117,7 @@ class RuzhanDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, RuzhanDatabase::class.java, name)
-            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3)
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3, RuzhanDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         try {
@@ -126,6 +126,10 @@ class RuzhanDatabaseMigrationTest {
             assertEquals("personal", preserved?.categoryId)
             assertTrue(migrated.recurrenceDao().getAllSeries().isEmpty())
             assertTrue(migrated.recurrenceDao().getExceptions("v2-event").isEmpty())
+            val reminderPreferences = migrated.reminderDao().getPreferences()
+            assertEquals(10, reminderPreferences?.timedOffsetMinutes)
+            assertEquals(540, reminderPreferences?.allDayMinuteOfDay)
+            assertEquals(true, reminderPreferences?.enabled)
         } finally {
             migrated.close()
             context.deleteDatabase(name)
@@ -239,4 +243,56 @@ class RuzhanDatabaseMigrationTest {
             database.close()
         }
     }
+
+    @Test
+    fun eventReminderSettingsAndMultipleRemindersPersistAndCascade() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val event = EventEntity(
+                id = "reminder-event", title = "یادآور", description = null, dateJdn = 2460000,
+                eventType = "TIMED", startMinute = 600, endMinute = null,
+                createdAt = 1, updatedAt = 1, categoryId = null,
+            )
+            database.eventDao().insert(event)
+            val dao = database.reminderDao()
+            dao.replaceEventReminders(
+                EventReminderSettingsEntity(event.id, "CUSTOM"),
+                listOf(
+                    EventReminderEntity("r-1", event.id, "OFFSET_BEFORE", 10, null, 0),
+                    EventReminderEntity("r-2", event.id, "OFFSET_BEFORE", 60, null, 1),
+                ),
+            )
+            assertEquals("CUSTOM", dao.getSettings(event.id)?.mode)
+            assertEquals(listOf(10, 60), dao.getReminders(event.id).map { it.offsetMinutes })
+            dao.replaceEventReminders(EventReminderSettingsEntity(event.id, "DISABLED"), emptyList())
+            assertEquals("DISABLED", dao.getSettings(event.id)?.mode)
+            assertTrue(dao.getReminders(event.id).isEmpty())
+            dao.replaceEventReminders(EventReminderSettingsEntity(event.id, "INHERIT"), emptyList())
+            assertEquals("INHERIT", dao.getSettings(event.id)?.mode)
+            database.eventDao().deleteById(event.id)
+            assertNull(dao.getSettings(event.id))
+            assertTrue(dao.getReminders(event.id).isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun reminderPreferencesDefaultsAreTenMinutesAndNineAm() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, RuzhanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.reminderDao()
+            dao.putPreferences(ReminderPreferencesEntity())
+            assertEquals(10, dao.getPreferences()?.timedOffsetMinutes)
+            assertEquals(540, dao.getPreferences()?.allDayMinuteOfDay)
+            assertEquals(true, dao.getPreferences()?.enabled)
+        } finally {
+            database.close()
+        }
+    }
+
 }
