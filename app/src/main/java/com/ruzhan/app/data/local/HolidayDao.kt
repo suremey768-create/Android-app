@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+import java.net.URI
 
 @Dao
 interface HolidayDao {
@@ -35,9 +36,23 @@ interface HolidayDao {
     suspend fun replaceDataset(dataset: HolidayDatasetEntity, holidays: List<HolidayEntity>) {
         require(dataset.datasetId.isNotBlank())
         require(dataset.jalaliYear in 1..9999)
-        require(dataset.sourceName.isNotBlank() && dataset.sourceDocumentUrl.startsWith("https://"))
+        require(dataset.sourceName.isNotBlank())
+        val sourceUri = runCatching { URI(dataset.sourceDocumentUrl) }.getOrNull()
+        require(
+            sourceUri != null &&
+                sourceUri.scheme.equals("https", ignoreCase = true) &&
+                sourceUri.host.equals("calendar.ut.ac.ir", ignoreCase = true) &&
+                sourceUri.userInfo == null &&
+                sourceUri.port in setOf(-1, 443) &&
+                !sourceUri.path.isNullOrBlank()
+        ) { "Holiday source must be an HTTPS document on the approved calendar.ut.ac.ir host." }
+        require(dataset.retrievedAtEpochMillis > 0)
+        require(dataset.sourceSha256 == null || dataset.sourceSha256.matches(Regex("^[a-fA-F0-9]{64}$")))
         require(dataset.verificationStatus in setOf("UNVERIFIED", "SOURCE_VERIFIED", "CONTENT_REVIEWED"))
         require(dataset.rightsReviewStatus in setOf("UNKNOWN", "PENDING", "CLEARED", "RESTRICTED"))
+        require(
+            dataset.verificationStatus != "CONTENT_REVIEWED" || dataset.sourceSha256 != null
+        ) { "Content-reviewed datasets must retain the source document SHA-256." }
         require(holidays.all { it.datasetId == dataset.datasetId })
         require(holidays.all {
             it.id.isNotBlank() && it.title.isNotBlank() &&
