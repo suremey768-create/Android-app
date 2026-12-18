@@ -45,6 +45,7 @@ sealed interface EventWriteResult {
     data class Saved(val event: CalendarEvent) : EventWriteResult
     data class Rejected(val error: EventValidationError) : EventWriteResult
     data object NotFound : EventWriteResult
+    data object Failed : EventWriteResult
 }
 
 enum class RecurrenceWriteError { INVALID_RULE, NOT_AN_OCCURRENCE, STORAGE_UNAVAILABLE }
