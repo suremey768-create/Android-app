@@ -85,7 +85,9 @@ object JalaliDateNotification {
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) builder.setSilent(true)
+            .setDefaults(0)
+            .setSound(null)
+            .setVibrate(longArrayOf(0))
         notificationManager(context).notify(NOTIFICATION_ID, builder.build())
     }
 
