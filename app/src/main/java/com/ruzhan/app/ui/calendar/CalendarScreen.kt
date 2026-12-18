@@ -83,17 +83,19 @@ fun CalendarScreen(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            AppHeader(onOpenAppearance = { showAppearanceDialog = true })
-            CalendarCard(
-                grid = grid,
-                today = today,
-                selectedDate = selectedDate,
+            AppHeader(
                 showReturnToToday = showReturnToToday,
-                onSelectDay = { selectedDate = JalaliDate(visibleMonth.year, visibleMonth.month, it) },
                 onReturnToToday = {
                     visibleMonth = todayMonth
                     selectedDate = today
                 },
+                onOpenAppearance = { showAppearanceDialog = true },
+            )
+            CalendarCard(
+                grid = grid,
+                today = today,
+                selectedDate = selectedDate,
+                onSelectDay = { selectedDate = JalaliDate(visibleMonth.year, visibleMonth.month, it) },
                 onPrevious = {
                     visibleMonth = visibleMonth.shiftedBy(-1) ?: visibleMonth
                     selectedDate = null
@@ -140,7 +142,11 @@ fun CalendarScreen(
 }
 
 @Composable
-private fun AppHeader(onOpenAppearance: () -> Unit) {
+private fun AppHeader(
+    showReturnToToday: Boolean,
+    onReturnToToday: () -> Unit,
+    onOpenAppearance: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -158,8 +164,24 @@ private fun AppHeader(onOpenAppearance: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             letterSpacing = 0.3.sp,
         )
-        TextButton(onClick = onOpenAppearance, modifier = Modifier.height(48.dp)) {
-            Text("تنظیمات نمایش")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showReturnToToday) {
+                TextButton(
+                    onClick = onReturnToToday,
+                    modifier = Modifier.height(48.dp).semantics {
+                        contentDescription = "بازگشت به تاریخ امروز"
+                    },
+                ) {
+                    Text("امروز", fontWeight = FontWeight.SemiBold)
+                }
+            }
+            TextButton(onClick = onOpenAppearance, modifier = Modifier.height(48.dp)) {
+                Text("تنظیمات نمایش")
+            }
         }
     }
 }
@@ -216,9 +238,7 @@ private fun CalendarCard(
     grid: JalaliMonthGrid,
     today: JalaliDate,
     selectedDate: JalaliDate?,
-    showReturnToToday: Boolean,
     onSelectDay: (Int) -> Unit,
-    onReturnToToday: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -276,8 +296,6 @@ private fun CalendarCard(
             DateSummary(
                 date = selectedDate ?: today,
                 isSelected = selectedDate != null && selectedDate != today,
-                showReturnToToday = showReturnToToday,
-                onReturnToToday = onReturnToToday,
             )
             DateDetails(date = selectedDate ?: today)
             WeekdayHeader()
@@ -290,8 +308,6 @@ private fun CalendarCard(
 private fun DateSummary(
     date: JalaliDate,
     isSelected: Boolean,
-    showReturnToToday: Boolean,
-    onReturnToToday: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -319,16 +335,7 @@ private fun DateSummary(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            if (showReturnToToday) {
-                TextButton(
-                    onClick = onReturnToToday,
-                    modifier = Modifier.height(40.dp).semantics {
-                        contentDescription = "بازگشت به تاریخ امروز"
-                    },
-                ) {
-                    Text("امروز", fontWeight = FontWeight.SemiBold)
-                }
-            }
+
         }
     }
 }
