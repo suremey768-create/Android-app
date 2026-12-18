@@ -1,4 +1,5 @@
 package com.ruzhan.app.events
+
 import com.ruzhan.app.data.local.EventDao
 import com.ruzhan.app.data.local.EventEntity
 import kotlinx.coroutines.flow.Flow
@@ -47,12 +48,12 @@ class LocalEventRepository(
     private fun EventDraft.toEntity(id: String, createdAt: Long, updatedAt: Long) = EventEntity(
         id = id, title = title, description = description, dateJdn = dateJdn,
         eventType = type.name, startMinute = startMinute, endMinute = endMinute,
-        createdAt = createdAt, updatedAt = updatedAt,
+        createdAt = createdAt, updatedAt = updatedAt, categoryId = categoryId,
     )
 
     private fun EventEntity.toDomain() = CalendarEvent(
         id = id, title = title, description = description, dateJdn = dateJdn,
         type = EventType.valueOf(eventType), startMinute = startMinute, endMinute = endMinute,
-        createdAt = createdAt, updatedAt = updatedAt,
+        createdAt = createdAt, updatedAt = updatedAt, categoryId = categoryId,
     )
 }
