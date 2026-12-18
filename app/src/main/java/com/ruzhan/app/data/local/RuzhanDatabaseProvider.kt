@@ -1,4 +1,5 @@
 package com.ruzhan.app.data.local
+
 import android.content.Context
 import androidx.room.Room
 
@@ -11,7 +12,17 @@ object RuzhanDatabaseProvider {
             context.applicationContext,
             RuzhanDatabase::class.java,
             DATABASE_NAME,
-        ).build().also { instance = it }
+        )
+            .addMigrations(RuzhanDatabase.MIGRATION_1_2)
+            .addCallback(
+                object : androidx.room.RoomDatabase.Callback() {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        RuzhanDatabase.seedBuiltInCategories(db)
+                    }
+                },
+            )
+            .build()
+            .also { instance = it }
     }
 
     private const val DATABASE_NAME = "ruzhan_events.db"
