@@ -13,11 +13,16 @@ object RuzhanDatabaseProvider {
             RuzhanDatabase::class.java,
             DATABASE_NAME,
         )
-            .addMigrations(RuzhanDatabase.MIGRATION_1_2, RuzhanDatabase.MIGRATION_2_3)
+            .addMigrations(
+                RuzhanDatabase.MIGRATION_1_2,
+                RuzhanDatabase.MIGRATION_2_3,
+                RuzhanDatabase.MIGRATION_3_4,
+            )
             .addCallback(
                 object : androidx.room.RoomDatabase.Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                         RuzhanDatabase.seedBuiltInCategories(db)
+                        RuzhanDatabase.MIGRATION_3_4.migrate(db)
                     }
                 },
             )
