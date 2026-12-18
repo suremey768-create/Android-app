@@ -86,7 +86,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-    testImplementation(libs.icu4j)
+    // EventValidator uses ICU4J at runtime for Unicode grapheme-safe limits.
+    implementation(libs.icu4j)
 
     testImplementation(libs.junit)
 
