@@ -62,6 +62,11 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
     var showEditor by remember { mutableStateOf(false) }
     var allowRecurrenceCreation by remember { mutableStateOf(false) }
     var deleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var recurrenceActionEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var recurrenceDeleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var recurrenceDeleteWholeSeries by remember { mutableStateOf(false) }
+    var editingSeriesId by remember { mutableStateOf<String?>(null) }
+    var editingOccurrence by remember { mutableStateOf<CalendarEvent?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
     Surface(
@@ -105,9 +110,12 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                         Surface(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 if (event.recurrenceSeriesId != null) {
-                                    message = "این رویداد بخشی از یک سری تکرارشونده است؛ ویرایش و حذف سری در مرحله بعد فعال می‌شود."
+                                    recurrenceActionEvent = event
+                                    message = null
                                 } else {
                                     editorEvent = event
+                                    editingSeriesId = null
+                                    editingOccurrence = null
                                     showEditor = true
                                     message = null
                                 }
@@ -145,7 +153,16 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
             allowRecurrenceCreation = allowRecurrenceCreation,
             onDismiss = { showEditor = false },
             onSave = { draft ->
-                if (editorEvent == null) repository.create(draft) else repository.update(editorEvent!!.id, draft)
+                when {
+                    editingSeriesId != null -> repository.updateRecurringMaster(editingSeriesId!!, draft)
+                    editingOccurrence != null -> repository.updateRecurringOccurrence(
+                        editingOccurrence!!.recurrenceSeriesId!!,
+                        editingOccurrence!!.originalOccurrenceJdn!!,
+                        draft,
+                    )
+                    editorEvent == null -> repository.create(draft)
+                    else -> repository.update(editorEvent!!.id, draft)
+                }
             },
             onSaveRecurring = { draft, rule ->
                 when (val result = repository.createRecurring(draft, rule)) {
@@ -155,11 +172,93 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                     is RecurrenceWriteResult.Failed -> throw IllegalStateException("ذخیره سری تکرارشونده انجام نشد.")
                 }
             },
-            onSaved = { showEditor = false; message = null },
-            onDelete = if (editorEvent != null) ({ deleteEvent = editorEvent; showEditor = false }) else null,
+            onSaved = {
+                showEditor = false
+                editingSeriesId = null
+                editingOccurrence = null
+                message = null
+            },
+            onDelete = if (editorEvent != null) ({
+                if (editingSeriesId != null || editingOccurrence != null) {
+                    recurrenceDeleteEvent = editingOccurrence ?: editorEvent
+                    recurrenceDeleteWholeSeries = editingSeriesId != null
+                } else deleteEvent = editorEvent
+                showEditor = false
+            }) else null,
         )
     }
 
+    recurrenceActionEvent?.let { event ->
+        AlertDialog(
+            onDismissRequest = { recurrenceActionEvent = null },
+            title = { Text("رویداد تکرارشونده") },
+            text = { Text("«${event.title}» را برای همین نوبت تغییر می‌دهید یا برای کل سری؟") },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = {
+                        recurrenceActionEvent = null
+                        editingOccurrence = event
+                        editingSeriesId = null
+                        editorEvent = event
+                        showEditor = true
+                    }) { Text("ویرایش همین نوبت") }
+                    TextButton(onClick = {
+                        recurrenceActionEvent = null
+                        val seriesId = event.recurrenceSeriesId ?: return@TextButton
+                        scope.launch {
+                            val master = repository.getRecurringMaster(seriesId)
+                            if (master == null) message = "سری تکرارشونده پیدا نشد."
+                            else {
+                                editorEvent = master
+                                editingSeriesId = seriesId
+                                editingOccurrence = null
+                                showEditor = true
+                            }
+                        }
+                    }) { Text("ویرایش کل سری") }
+                    TextButton(onClick = {
+                        recurrenceDeleteEvent = event
+                        recurrenceDeleteWholeSeries = false
+                        recurrenceActionEvent = null
+                    }) { Text("حذف همین نوبت") }
+                    TextButton(onClick = {
+                        recurrenceDeleteEvent = event
+                        recurrenceDeleteWholeSeries = true
+                        recurrenceActionEvent = null
+                    }) { Text("حذف کل سری") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { recurrenceActionEvent = null }) { Text("انصراف") } },
+        )
+    }
+
+    recurrenceDeleteEvent?.let { event ->
+        AlertDialog(
+            onDismissRequest = { recurrenceDeleteEvent = null },
+            title = { Text(if (recurrenceDeleteWholeSeries) "حذف کل سری" else "حذف یک نوبت") },
+            text = {
+                Text(if (recurrenceDeleteWholeSeries)
+                    "کل سری «${event.title}» و تمام استثناهای آن حذف شود؟"
+                else "فقط نوبت «${event.title}» در این تاریخ لغو شود؟ سایر نوبت‌ها باقی می‌مانند.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    recurrenceDeleteEvent = null
+                    scope.launch {
+                        val seriesId = event.recurrenceSeriesId
+                        val originalJdn = event.originalOccurrenceJdn
+                        val ok = if (seriesId == null) false
+                            else if (recurrenceDeleteWholeSeries) repository.deleteRecurringSeries(seriesId)
+                            else originalJdn != null && repository.deleteRecurringOccurrence(seriesId, originalJdn)
+                        message = if (ok) null else "عملیات حذف انجام نشد."
+                        editingSeriesId = null
+                        editingOccurrence = null
+                    }
+                }) { Text("حذف") }
+            },
+            dismissButton = { TextButton(onClick = { recurrenceDeleteEvent = null }) { Text("انصراف") } },
+        )
+    }
     deleteEvent?.let { event ->
         AlertDialog(
             onDismissRequest = { deleteEvent = null },
@@ -399,6 +498,7 @@ internal fun EventEditorDialog(
                             is EventWriteResult.Saved -> onSaved()
                             is EventWriteResult.Rejected -> error = validationMessage(result.error)
                             EventWriteResult.NotFound -> error = "این رویداد دیگر وجود ندارد."
+                            EventWriteResult.Failed -> error = "ذخیره رویداد انجام نشد. دوباره تلاش کنید."
                         }
                     } catch (_: Exception) {
                         error = "ذخیره رویداد انجام نشد. دوباره تلاش کنید."
