@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +43,9 @@ import com.ruzhan.app.events.EventDraft
 import com.ruzhan.app.events.EventType
 import com.ruzhan.app.events.EventValidationError
 import com.ruzhan.app.events.EventWriteResult
+import com.ruzhan.app.events.RecurrenceFrequency
+import com.ruzhan.app.events.RecurrenceRule
+import com.ruzhan.app.events.RecurrenceWriteResult
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
 import kotlinx.coroutines.launch
@@ -56,6 +60,7 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
     val scope = rememberCoroutineScope()
     var editorEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var allowRecurrenceCreation by remember { mutableStateOf(false) }
     var deleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -74,8 +79,19 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("رویدادهای این روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Button(onClick = { editorEvent = null; showEditor = true; message = null }) {
-                    Text("افزودن رویداد")
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        editorEvent = null
+                        allowRecurrenceCreation = true
+                        showEditor = true
+                        message = null
+                    }) { Text("تکرارشونده +") }
+                    Button(onClick = {
+                        editorEvent = null
+                        allowRecurrenceCreation = false
+                        showEditor = true
+                        message = null
+                    }) { Text("افزودن رویداد") }
                 }
             }
             if (events.isEmpty()) {
@@ -126,9 +142,18 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
             dateJdn = dateJdn,
             event = editorEvent,
             categoryRepository = categoryRepository,
+            allowRecurrenceCreation = allowRecurrenceCreation,
             onDismiss = { showEditor = false },
             onSave = { draft ->
                 if (editorEvent == null) repository.create(draft) else repository.update(editorEvent!!.id, draft)
+            },
+            onSaveRecurring = { draft, rule ->
+                when (val result = repository.createRecurring(draft, rule)) {
+                    is RecurrenceWriteResult.Saved -> EventWriteResult.Saved(result.event)
+                    is RecurrenceWriteResult.Rejected -> EventWriteResult.Rejected(result.error)
+                    RecurrenceWriteResult.NotFound -> EventWriteResult.NotFound
+                    is RecurrenceWriteResult.Failed -> throw IllegalStateException("ذخیره سری تکرارشونده انجام نشد.")
+                }
             },
             onSaved = { showEditor = false; message = null },
             onDelete = if (editorEvent != null) ({ deleteEvent = editorEvent; showEditor = false }) else null,
@@ -162,6 +187,8 @@ internal fun EventEditorDialog(
     categoryRepository: LocalCategoryRepository,
     onDismiss: () -> Unit,
     onSave: suspend (EventDraft) -> EventWriteResult,
+    onSaveRecurring: (suspend (EventDraft, RecurrenceRule) -> EventWriteResult)? = null,
+    allowRecurrenceCreation: Boolean = false,
     onSaved: () -> Unit,
     onDelete: (() -> Unit)?,
 ) {
@@ -174,6 +201,14 @@ internal fun EventEditorDialog(
     var start by remember(event?.id) { mutableStateOf(event?.startMinute?.let(::formatMinute).orEmpty()) }
     var end by remember(event?.id) { mutableStateOf(event?.endMinute?.let(::formatMinute).orEmpty()) }
     var categoryId by remember(event?.id) { mutableStateOf(event?.categoryId) }
+    var repeatEnabled by remember(event?.id) { mutableStateOf(false) }
+    var recurrenceFrequency by remember(event?.id) { mutableStateOf(RecurrenceFrequency.DAILY) }
+    var recurrenceInterval by remember(event?.id) { mutableStateOf("1") }
+    val initialWeekday = remember(dateJdn) {
+        val date = JalaliCalendarCandidate.fromJdn(dateJdn.toLong())
+        JalaliCalendarCandidate.dayOfWeek(date.year, date.month, date.day)
+    }
+    var recurrenceWeekdays by remember(event?.id, dateJdn) { mutableStateOf(setOf(initialWeekday)) }
     val categoriesFlow = remember(categoryRepository) { categoryRepository.observeAll() }
     val categories by categoriesFlow.collectAsState(initial = emptyList())
     var showCategoryPicker by remember { mutableStateOf(false) }
@@ -255,6 +290,55 @@ internal fun EventEditorDialog(
                 OutlinedButton(onClick = { showCategoryPicker = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("دسته: " + (categories.firstOrNull { it.id == categoryId }?.name ?: "بدون دسته"))
                 }
+                if (allowRecurrenceCreation && onSaveRecurring != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = repeatEnabled, onCheckedChange = { repeatEnabled = it; error = null })
+                        Text("تکرار این رویداد")
+                    }
+                    if (repeatEnabled) {
+                        Text("الگوی تکرار", style = MaterialTheme.typography.labelLarge)
+                        listOf(
+                            RecurrenceFrequency.DAILY to "روزانه",
+                            RecurrenceFrequency.WEEKLY to "هفتگی",
+                            RecurrenceFrequency.MONTHLY to "ماهانه",
+                            RecurrenceFrequency.YEARLY to "سالانه",
+                        ).forEach { (frequency, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(
+                                    selected = recurrenceFrequency == frequency,
+                                    onClick = { recurrenceFrequency = frequency; error = null },
+                                )
+                                Text(label)
+                            }
+                        }
+                        OutlinedTextField(
+                            value = recurrenceInterval,
+                            onValueChange = { recurrenceInterval = it; error = null },
+                            label = { Text("فاصله تکرار (۱ تا ۳۶۵)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (recurrenceFrequency == RecurrenceFrequency.WEEKLY) {
+                            Text("روزهای هفته", style = MaterialTheme.typography.labelLarge)
+                            listOf(
+                                0 to "شنبه", 1 to "یکشنبه", 2 to "دوشنبه", 3 to "سه‌شنبه",
+                                4 to "چهارشنبه", 5 to "پنجشنبه", 6 to "جمعه",
+                            ).forEach { (index, label) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(
+                                        checked = index in recurrenceWeekdays,
+                                        onCheckedChange = { checked ->
+                                            recurrenceWeekdays = if (checked) recurrenceWeekdays + index
+                                                else recurrenceWeekdays - index
+                                            error = null
+                                        },
+                                    )
+                                    Text(label)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (type == EventType.TIMED) {
                     OutlinedButton(onClick = { showStartPicker = true; error = null }, modifier = Modifier.fillMaxWidth()) {
                         Text("ساعت شروع: ${start.ifBlank { "انتخاب ساعت" }}")
@@ -279,6 +363,22 @@ internal fun EventEditorDialog(
                     error = "تاریخ شمسی معتبر نیست. نمونه: ۱۴۰۵/۰۹/۲۷"
                     return@TextButton
                 }
+                val rule = if (repeatEnabled) {
+                    val interval = recurrenceInterval.toIntOrNull()
+                    if (interval == null || interval !in 1..365) {
+                        error = "فاصله تکرار باید عددی بین ۱ تا ۳۶۵ باشد."
+                        return@TextButton
+                    }
+                    if (recurrenceFrequency == RecurrenceFrequency.WEEKLY && recurrenceWeekdays.isEmpty()) {
+                        error = "برای تکرار هفتگی حداقل یک روز را انتخاب کنید."
+                        return@TextButton
+                    }
+                    RecurrenceRule(
+                        frequency = recurrenceFrequency,
+                        interval = interval,
+                        weekdays = if (recurrenceFrequency == RecurrenceFrequency.WEEKLY) recurrenceWeekdays else emptySet(),
+                    )
+                } else null
                 val draft = EventDraft(
                     title = title,
                     description = description,
@@ -291,7 +391,11 @@ internal fun EventEditorDialog(
                 scope.launch {
                     saving = true
                     try {
-                        when (val result = onSave(draft)) {
+                        when (val result = if (rule != null) {
+                            val saveRecurring = onSaveRecurring
+                                ?: throw IllegalStateException("ذخیره تکرار در این فرم فعال نیست.")
+                            saveRecurring(draft, rule)
+                        } else onSave(draft)) {
                             is EventWriteResult.Saved -> onSaved()
                             is EventWriteResult.Rejected -> error = validationMessage(result.error)
                             EventWriteResult.NotFound -> error = "این رویداد دیگر وجود ندارد."
