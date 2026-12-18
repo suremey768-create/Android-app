@@ -43,8 +43,11 @@ async function addNote(text) {
         text,
         createdAt: new Date().toISOString()
       });
-      request.onsuccess = () => resolve(request.result);
+      let savedId;
+      request.onsuccess = () => { savedId = request.result; };
       request.onerror = () => reject(request.error ?? new Error("ذخیره یادداشت ناموفق بود."));
+      tx.oncomplete = () => resolve(savedId);
+      tx.onerror = () => reject(tx.error ?? new Error("ذخیره یادداشت ناموفق بود."));
       tx.onabort = () => reject(tx.error ?? new Error("تراکنش ذخیره‌سازی لغو شد."));
     });
   } finally {
