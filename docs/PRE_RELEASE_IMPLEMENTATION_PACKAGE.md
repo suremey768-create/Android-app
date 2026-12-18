@@ -144,7 +144,7 @@ These are blockers, not details to guess during coding:
 3. **Reminder offsets:** APPROVED — customizable presets and arbitrary positive offsets; multiple reminders per event; timed default 10 minutes before.
 4. **All-day reminders:** APPROVED — default 09:00 local time, configurable.
 5. **Reminder precision:** APPROVED — inexact scheduling by default; no exact-alarm permission.
-6. **Holiday source/license:** which source is approved for official holidays and which source for cultural/religious occasions?
+6. **Holiday source:** APPROVED — primary source is the annual official calendar published by the University of Tehran Institute of Geophysics Calendar Center (calendar.ut.ac.ir). Each year's imported dataset must record the exact source document URL, year, retrieval date, source version/hash where practical, and review status. Other websites/repositories may be used only for cross-checking, never as the authority when they conflict with the primary calendar. Do not redistribute source PDFs or assume an open-data license; store only the minimum factual date/occasion data needed by the app and record a separate rights review before publishing the dataset.
 7. **Backup policy:** keep Android backup disabled, or design a narrow, user-controlled backup/device-transfer path with clear disclosure? Do not change `allowBackup=false` until this is decided.
 8. **Search normalization:** should Arabic Yeh/Kaf and Persian Yeh/Kaf be treated as equivalent, and should diacritics be ignored?
 9. **Navigation UX:** choose bottom navigation versus another simple navigation pattern after a small-screen layout review.
