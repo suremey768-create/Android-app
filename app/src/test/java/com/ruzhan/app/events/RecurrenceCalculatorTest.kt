@@ -37,9 +37,12 @@ class RecurrenceCalculatorTest {
         val start = jdn(1405, 5, 31)
         val actual = RecurrenceCalculator.occurrencesBetween(
             start, RecurrenceRule(RecurrenceFrequency.MONTHLY),
-            start, jdn(1405, 9, 31),
+            start, jdn(1406, 2, 31),
         )
-        assertEquals(listOf(jdn(1405, 5, 31), jdn(1405, 7, 31), jdn(1405, 8, 31)), actual)
+        assertEquals(
+            listOf(jdn(1405, 5, 31), jdn(1405, 6, 31), jdn(1406, 1, 31), jdn(1406, 2, 31)),
+            actual,
+        )
     }
 
     @Test
