@@ -75,6 +75,11 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
                 }
             }
         }
+        Text(
+            "سری‌های تکرارشونده در این صفحه بر اساس تاریخ شروع مدیریت می‌شوند؛ برای تغییر یا حذف یک نوبت، از تقویم همان روز استفاده کنید.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text("محدوده تاریخ شمسی (اختیاری)", style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = fromText, onValueChange = { fromText = it }, modifier = Modifier.weight(1f), label = { Text("از تاریخ") }, placeholder = { Text("۱۴۰۵/۰۱/۰۱") }, singleLine = true)
@@ -85,7 +90,12 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
         Text("نتایج: ${events.size}", style = MaterialTheme.typography.labelLarge)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(events, key = { it.id }) { event ->
-                EventRow(event, categories.firstOrNull { it.id == event.categoryId }, onEdit = { editing = event }, onDelete = { deleting = event })
+                EventRow(
+                    event,
+                    categories.firstOrNull { it.id == event.categoryId },
+                    onEdit = { editing = event },
+                    onDelete = { deleting = event },
+                )
             }
         }
     }
@@ -94,7 +104,13 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
         EventEditorDialog(
             dateJdn = event.dateJdn, event = event, categoryRepository = categoryRepository,
             onDismiss = { editing = null },
-            onSave = { draft -> eventRepository.update(event.id, draft) },
+            onSave = { draft ->
+                if (event.recurrenceSeriesId != null) {
+                    eventRepository.updateRecurringMaster(event.recurrenceSeriesId, draft)
+                } else {
+                    eventRepository.update(event.id, draft)
+                }
+            },
             onSaved = { editing = null; message = null },
             onDelete = { deleting = event; editing = null },
         )
@@ -103,12 +119,24 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("حذف رویداد") },
-            text = { Text("«${event.title}» حذف شود؟ این کار قابل بازگشت نیست.") },
+            text = {
+                Text(
+                    if (event.recurrenceSeriesId != null)
+                        "کل سری تکرارشونده «${event.title}» به‌همراه استثناهای آن حذف شود؟ این کار قابل بازگشت نیست."
+                    else "«${event.title}» حذف شود؟ این کار قابل بازگشت نیست."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = null
                     scope.launch {
-                        runCatching { eventRepository.delete(event.id) }
+                        runCatching {
+                            if (event.recurrenceSeriesId != null) {
+                                eventRepository.deleteRecurringSeries(event.recurrenceSeriesId)
+                            } else {
+                                eventRepository.delete(event.id)
+                            }
+                        }
                             .onSuccess { if (!it) message = "رویداد پیدا نشد." }
                             .onFailure { message = "حذف رویداد انجام نشد." }
                     }
@@ -125,13 +153,16 @@ private fun EventRow(event: CalendarEvent, category: EventCategory?, onEdit: () 
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(event.title, style = MaterialTheme.typography.titleMedium)
+            if (event.recurrenceSeriesId != null) {
+                Text("سری تکرارشونده · مدیریت کل سری", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+            }
             Text("%04d/%02d/%02d".format(date.year, date.month, date.day) + if (event.type.name == "ALL_DAY") " · تمام‌روز" else " · زمان‌دار", style = MaterialTheme.typography.bodySmall)
             Surface(shape = RoundedCornerShape(6.dp), color = category?.let { Color(it.colorArgb) } ?: MaterialTheme.colorScheme.outlineVariant) {
                 Text(category?.name ?: "بدون دسته", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
             }
             Row {
-                TextButton(onClick = onEdit) { Text("ویرایش") }
-                TextButton(onClick = onDelete) { Text("حذف") }
+                TextButton(onClick = onEdit) { Text(if (event.recurrenceSeriesId != null) "ویرایش سری" else "ویرایش") }
+                TextButton(onClick = onDelete) { Text(if (event.recurrenceSeriesId != null) "حذف سری" else "حذف") }
             }
         }
     }

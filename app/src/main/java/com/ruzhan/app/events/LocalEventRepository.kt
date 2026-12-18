@@ -57,14 +57,26 @@ class LocalEventRepository(
     fun observeAll(): Flow<List<CalendarEvent>> =
         dao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
+    /**
+     * Management view returns canonical master rows for recurring series.
+     * Individual virtual occurrences are managed from their calendar dates.
+     */
     fun observeFiltered(
         query: String,
         categoryId: String?,
         fromJdn: Int?,
         throughJdn: Int?,
-    ): Flow<List<CalendarEvent>> =
-        dao.observeFiltered(query.trim(), categoryId, fromJdn, throughJdn)
-            .map { rows -> rows.map { it.toDomain() } }
+    ): Flow<List<CalendarEvent>> {
+        val filtered = dao.observeFiltered(query.trim(), categoryId, fromJdn, throughJdn)
+        val recurrence = recurrenceDao ?: return filtered.map { rows -> rows.map { it.toDomain() } }
+        return combine(filtered, recurrence.observeAllSeries()) { rows, seriesRows ->
+            val seriesIds = seriesRows.mapTo(hashSetOf()) { it.eventId }
+            rows.map { row ->
+                val event = row.toDomain()
+                if (row.id in seriesIds) event.copy(recurrenceSeriesId = row.id) else event
+            }
+        }
+    }
 
     suspend fun create(draft: EventDraft): EventWriteResult {
         val normalized = when (val result = EventValidator.validate(draft)) {
