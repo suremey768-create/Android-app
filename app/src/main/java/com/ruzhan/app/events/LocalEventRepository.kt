@@ -4,6 +4,7 @@ import com.ruzhan.app.data.local.EventDao
 import com.ruzhan.app.data.local.EventEntity
 import com.ruzhan.app.data.local.RecurrenceDao
 import com.ruzhan.app.data.local.RecurrenceExceptionEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -119,11 +120,11 @@ class LocalEventRepository(
         } catch (_: IllegalArgumentException) {
             return RecurrenceWriteResult.Failed(RecurrenceWriteError.INVALID_RULE)
         }
-        return try {
+        return withStorageFailureFallback(
+            onFailure = { RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE) },
+        ) {
             recurrence.createSeries(master, ruleEntity)
             RecurrenceWriteResult.Saved(master.toDomain())
-        } catch (_: Exception) {
-            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
         }
     }
 
@@ -148,12 +149,12 @@ class LocalEventRepository(
         } catch (_: IllegalArgumentException) {
             return RecurrenceWriteResult.Failed(RecurrenceWriteError.INVALID_RULE)
         }
-        return try {
+        return withStorageFailureFallback(
+            onFailure = { RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE) },
+        ) {
             if (recurrence.updateSeries(master, ruleEntity)) {
                 RecurrenceWriteResult.Saved(master.toDomain())
             } else RecurrenceWriteResult.NotFound
-        } catch (_: Exception) {
-            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
         }
     }
 
@@ -225,7 +226,9 @@ class LocalEventRepository(
             updatedAt = if (previous?.updatedAt == Long.MAX_VALUE) Long.MAX_VALUE
                 else maxOf(now, (previous?.updatedAt ?: (now - 1L)) + 1L),
         )
-        return try {
+        return withStorageFailureFallback(
+            onFailure = { RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE) },
+        ) {
             recurrence.putException(exception)
             RecurrenceWriteResult.Saved(
                 CalendarEvent(
@@ -244,8 +247,6 @@ class LocalEventRepository(
                     isRecurrenceOverride = true,
                 ),
             )
-        } catch (_: Exception) {
-            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
         }
     }
 
@@ -259,7 +260,9 @@ class LocalEventRepository(
         }
         val previous = recurrence.findException(seriesId, originalOccurrenceJdn)
         val now = clock()
-        return try {
+        return withStorageFailureFallback(
+            onFailure = { RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE) },
+        ) {
             recurrence.putException(
                 RecurrenceExceptionEntity(
                     seriesEventId = seriesId,
@@ -273,8 +276,6 @@ class LocalEventRepository(
                 ),
             )
             RecurrenceWriteResult.Saved(master.toDomain())
-        } catch (_: Exception) {
-            RecurrenceWriteResult.Failed(RecurrenceWriteError.STORAGE_UNAVAILABLE)
         }
     }
 
@@ -307,4 +308,18 @@ class LocalEventRepository(
         type = EventType.valueOf(eventType), startMinute = startMinute, endMinute = endMinute,
         createdAt = createdAt, updatedAt = updatedAt, categoryId = categoryId,
     )
+}
+
+/**
+ * Converts storage failures into a domain fallback without swallowing coroutine cancellation.
+ */
+internal suspend fun <T> withStorageFailureFallback(
+    onFailure: () -> T,
+    operation: suspend () -> T,
+): T = try {
+    operation()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    onFailure()
 }
