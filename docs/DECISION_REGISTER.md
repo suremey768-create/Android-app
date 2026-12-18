@@ -23,7 +23,8 @@
 | D-016 | Initial market | Iran first; international-ready architecture retained | Confirmed by owner | Revisit after first-release validation or explicit strategy change |
 | D-017 | Web stack | TypeScript + React + Vite + Tailwind candidate; IndexedDB, Vitest, Playwright | Proposed pending PWA spike | Build, accessibility, performance, or maintainability evidence changes the trade-off |
 | D-018 | Jalali engine | No engine selected; evaluate candidates under ADR-003 | Open | Reference tests, source review, and license review complete |
-| D-019 | Reminder scheduling | Browser reminders are not assumed reliable; Android native notification adapter to be evaluated with Capacitor | Proposed | Physical-device tests and distribution policy review |\n| D-020 | Android packaging | Capacitor is the leading wrapper candidate after PWA validation | Proposed pending proof-of-build | Plugin, build, or platform capability tests fail |
+| D-019 | Reminder scheduling | Browser reminders are not assumed reliable; Android native notification adapter to be evaluated with Capacitor | Proposed | Physical-device tests and distribution policy review |
+| D-020 | Android packaging | Capacitor is the leading wrapper candidate after PWA validation | Proposed pending proof-of-build | Plugin, build, or platform capability tests fail |
 | D-021 | Backend requirement | No backend/account required for MVP core | Confirmed product constraint | A validated must-have requirement emerges |
 | D-022 | Cost constraint | Free-first development; no paid service assumed | Confirmed owner constraint | Explicit budget approval |
 
