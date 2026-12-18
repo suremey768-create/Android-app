@@ -31,12 +31,16 @@ interface CategoryDao {
     @Query("UPDATE events SET category_id = :targetId WHERE category_id = :sourceId")
     suspend fun moveEvents(sourceId: String, targetId: String): Int
 
+    @Query("UPDATE recurrence_exceptions SET category_id = :targetId WHERE category_id = :sourceId")
+    suspend fun moveRecurrenceExceptionCategories(sourceId: String, targetId: String): Int
+
     @Transaction
     suspend fun reassignEventsAndDelete(sourceId: String, targetId: String): Boolean {
         if (sourceId == targetId) return false
         val source = findById(sourceId) ?: return false
         if (source.isBuiltIn || findById(targetId) == null) return false
         moveEvents(sourceId, targetId)
+        moveRecurrenceExceptionCategories(sourceId, targetId)
         return deleteCustomById(sourceId) == 1
     }
 }
