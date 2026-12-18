@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                             categoryRepository = categoryRepository,
                             dateNotificationEnabled = dateNotificationEnabled,
                             onDateNotificationToggle = ::applyDateNotificationToggle,
+                            onReminderScheduleChanged = ::rescheduleEventReminders,
                         )
                     }
                 }
@@ -86,6 +87,12 @@ class MainActivity : ComponentActivity() {
         refreshToday()
         dateNotificationEnabled = JalaliDateNotification.isEnabled(this)
         JalaliDateNotification.refresh(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            EventReminderScheduler.reschedule(applicationContext, RuzhanDatabaseProvider.get(applicationContext))
+        }
+    }
+
+    private fun rescheduleEventReminders() {
         lifecycleScope.launch(Dispatchers.IO) {
             EventReminderScheduler.reschedule(applicationContext, RuzhanDatabaseProvider.get(applicationContext))
         }
