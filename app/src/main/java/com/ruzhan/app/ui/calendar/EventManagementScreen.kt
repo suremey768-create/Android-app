@@ -35,7 +35,7 @@ import com.ruzhan.app.events.LocalEventRepository
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EventManagementScreen(eventRepository: LocalEventRepository, categoryRepository: LocalCategoryRepository, onBack: () -> Unit) {
+internal fun EventManagementScreen(eventRepository: LocalEventRepository, categoryRepository: LocalCategoryRepository, onReminderScheduleChanged: () -> Unit, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var categoryId by remember { mutableStateOf<String?>(null) }
     var fromText by remember { mutableStateOf("") }
@@ -111,7 +111,7 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
                     eventRepository.update(event.id, draft)
                 }
             },
-            onSaved = { editing = null; message = null },
+            onSaved = { editing = null; message = null; onReminderScheduleChanged() },
             onDelete = { deleting = event; editing = null },
         )
     }
@@ -137,7 +137,7 @@ internal fun EventManagementScreen(eventRepository: LocalEventRepository, catego
                                 eventRepository.delete(event.id)
                             }
                         }
-                            .onSuccess { if (!it) message = "رویداد پیدا نشد." }
+                            .onSuccess { if (!it) message = "رویداد پیدا نشد." else onReminderScheduleChanged() }
                             .onFailure { message = "حذف رویداد انجام نشد." }
                     }
                 }) { Text("حذف") }
