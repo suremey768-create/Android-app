@@ -52,6 +52,7 @@ import com.ruzhan.app.data.local.EventReminderEntity
 import com.ruzhan.app.data.local.EventReminderSettingsEntity
 import com.ruzhan.app.events.LocalEventRepository
 import com.ruzhan.app.events.LocalCategoryRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -283,9 +284,15 @@ internal fun EventSection(date: JalaliDate, repository: LocalEventRepository, ca
                 TextButton(onClick = {
                     deleteEvent = null
                     scope.launch {
-                        runCatching { repository.delete(event.id) }
-                            .onSuccess { deleted -> message = if (deleted) null else "رویداد پیدا نشد."; if (deleted) onReminderScheduleChanged() }
-                            .onFailure { message = "حذف رویداد انجام نشد. دوباره تلاش کنید." }
+                        try {
+                            val deleted = repository.delete(event.id)
+                            message = if (deleted) null else "رویداد پیدا نشد."
+                            if (deleted) onReminderScheduleChanged()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            message = "حذف رویداد انجام نشد. دوباره تلاش کنید."
+                        }
                     }
                 }) { Text("حذف") }
             },
@@ -585,6 +592,8 @@ internal fun EventEditorDialog(
                                                 persistReminderSettings(reminderDao, result.event.id, reminderMode, type, parsedReminderValues ?: emptyList())
                                             }
                                             onSaved()
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
                                         } catch (_: Exception) {
                                             pendingSavedReminderEventId = result.event.id
                                             error = "رویداد ذخیره شد، اما تنظیم یادآور ذخیره نشد. دوباره «ذخیره» را بزنید تا فقط تنظیم یادآور تکمیل شود."
@@ -596,6 +605,8 @@ internal fun EventEditorDialog(
                                 EventWriteResult.Failed -> error = "ذخیره رویداد انجام نشد. دوباره تلاش کنید."
                             }
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (_: Exception) {
                         error = "ذخیره انجام نشد. دوباره تلاش کنید."
                     } finally {
