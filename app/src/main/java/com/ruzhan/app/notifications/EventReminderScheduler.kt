@@ -42,15 +42,20 @@ object EventReminderScheduler {
 
     suspend fun reschedule(context: Context, database: RuzhanDatabase, nowMillis: Long = System.currentTimeMillis()) {
         val app = context.applicationContext
-        cancelPrevious(app)
         scheduleMaintenance(app, nowMillis)
-        if (!hasPermission(app)) return
+        if (!hasPermission(app)) {
+            cancelPrevious(app)
+            return
+        }
         createChannel(app)
         val reminderDao = database.reminderDao()
         val preferences = reminderDao.getPreferences() ?: ReminderPreferencesEntity().also {
             reminderDao.putPreferences(it)
         }
-        if (!preferences.enabled) return
+        if (!preferences.enabled) {
+            cancelPrevious(app)
+            return
+        }
 
         val allEvents = database.eventDao().observeAll().first()
         val settings = reminderDao.getAllSettings().associateBy { it.eventId }
@@ -100,11 +105,29 @@ object EventReminderScheduler {
         }.sortedBy { it.triggerAtMillis }.take(MAX_PENDING_ALARMS)
 
         val manager = app.getSystemService(AlarmManager::class.java)
+        val previousKeys = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(SCHEDULED_KEYS, emptySet()).orEmpty().toSet()
         val scheduled = linkedSetOf<String>()
-        planned.forEach { item ->
-            val pending = alarmPendingIntent(app, item.key, item.title, item.dateJdn)
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.triggerAtMillis, pending)
-            scheduled += item.key
+        try {
+            planned.forEach { item ->
+                // Include the trigger in the PendingIntent identity. A changed reminder
+                // can therefore be installed before its previous alarm is cancelled.
+                val generationKey = "${item.key}:${item.triggerAtMillis}"
+                val pending = alarmPendingIntent(app, generationKey, item.title, item.dateJdn)
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.triggerAtMillis, pending)
+                scheduled += generationKey
+            }
+        } catch (failure: Exception) {
+            // Keep the previous schedule intact if any part of the replacement fails.
+            scheduled.forEach { key ->
+                manager.cancel(alarmPendingIntent(app, key, "", 0))
+            }
+            throw failure
+        }
+
+        // Only retire old alarms after every replacement alarm has been accepted.
+        (previousKeys - scheduled).forEach { key ->
+            manager.cancel(alarmPendingIntent(app, key, "", 0))
         }
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putStringSet(SCHEDULED_KEYS, scheduled).apply()
